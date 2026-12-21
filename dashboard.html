@@ -120,11 +120,11 @@ th{color:var(--text-secondary);font-weight:600}
     <div class="key" aria-label="How to read the table">
       <span><b class="g">✓ Better</b> good for families, such as more income or savings, or less debt</span>
       <span><b class="d">✗ Worse</b> bad for families, such as less income or more debt</span>
-      <span><b class="f">= Same</b> small change (5% or less for money, under 3 points for shares of families)</span>
+      <span><b class="f">= Same</b> little or no change</span>
       <span><b class="n">No comparison</b> no figure for the earlier month</span>
     </div>
     <div class="scroll" id="health"></div>
-    <p class="note">Under each figure is how much it changed. Money changes are in percent. Changes in shares of families, such as families with debt, are in percentage points (70% to 85% is up 15 points). For debt, going up is worse.</p>
+    <p class="note">Under each figure is how it changed. For money, the percent it went up or down. For shares of families, the earlier share: "up from 33%" means 33% of families then and the figure shown now. For debt, going up is worse.</p>
   </section>
 
   <p class="note" id="sources"></p>
@@ -307,13 +307,14 @@ function renderTiles(){
     let line = `No figure for ${mLabel(prevM)} to compare`, cls = '';
     if (a != null){
       const diff = b - a;
-      const amount = i.unit === '%' ? `${Math.abs(Math.round(diff))} percentage points`
-        : i.unit === '0-10' ? `${Math.abs(diff).toFixed(1)} points`
-        : i.unit === 'MWK' ? `MK ${Math.abs(Math.round(diff)).toLocaleString('en')}` : Math.abs(diff).toFixed(1);
+      // shares and scores: show both figures ("from 86% to 89% of families"); money: the amount
+      const fromTo = i.unit === '%' ? `from ${Math.round(a)}% to ${Math.round(b)}% of families`
+        : i.unit === '0-10' ? `from ${a.toFixed(1)} to ${b.toFixed(1)} out of 10` : null;
+      const amount = i.unit === 'MWK' ? `MK ${Math.abs(Math.round(diff)).toLocaleString('en')}` : Math.abs(diff).toFixed(1);
       const small = i.unit === 'MWK' ? Math.abs(diff) < Math.abs(a)*0.01 : Math.abs(diff) < 0.5;
       const good = i.good === 'up' ? diff > 0 : diff < 0;
       const verdict = small || i.good == null ? '' : good ? '✓ Better: ' : '✗ Worse: ';
-      line = small ? `= About the same as ${mLabel(prevM)}` : `${verdict}${diff > 0 ? 'up' : 'down'} ${amount} from ${mLabel(prevM)}`;
+      line = small ? `= About the same as ${mLabel(prevM)}` : fromTo ? `${verdict}${diff > 0 ? 'up' : 'down'} ${fromTo} since ${mLabel(prevM)}` : `${verdict}${diff > 0 ? 'up' : 'down'} ${amount} from ${mLabel(prevM)}`;
       cls = small || i.good == null ? '' : good ? 'up' : 'down';
     }
     tile(i.label, fmt(b, i.unit), line, cls, hero);
@@ -473,13 +474,13 @@ function renderHealth(){
       else if (before == null || before === 0){ sp.classList.add('n'); v.textContent = fmt(now, ind.unit); chg.textContent = 'No comparison'; sp.title = `No figure for ${mLabel(prevM)}`; }
       else {
         const pct = 100*(now - before)/Math.abs(before), diff = now - before;
-        // shares (%) change in percentage points; scores in points; money in %
+        // shares and scores: show both figures; money: % change
         const dir = (ind.unit === '%' ? Math.abs(diff) < 3 : ind.unit === '0-10' ? Math.abs(diff) < 0.3 : Math.abs(pct) <= 5) ? 'f' : diff > 0 ? 'up' : 'dn';
         const good = dir === 'f' ? 'f' : ind.good == null ? 'f' : (dir === 'up') === (ind.good === 'up') ? 'g' : 'd';
         sp.classList.add(good);
         v.textContent = fmt(now, ind.unit);
-        const size = ind.unit === '%' ? `${Math.abs(Math.round(diff))} points` : ind.unit === '0-10' ? `${Math.abs(diff).toFixed(1)} points` : `${Math.abs(Math.round(pct))}%`;
-        const pctTxt = `${dir === 'dn' ? 'down' : 'up'} ${size}`;
+        const word = dir === 'dn' ? 'down' : 'up';
+        const pctTxt = ind.unit === '%' ? `${word} from ${Math.round(before)}%` : ind.unit === '0-10' ? `${word} from ${before.toFixed(1)}` : `${word} ${Math.abs(Math.round(pct))}%`;
         chg.textContent = dir === 'f' ? '= Same' : good === 'g' ? `✓ Better, ${pctTxt}` : good === 'd' ? `✗ Worse, ${pctTxt}` : pctTxt;
         sp.title = `${mLabel(prevM)}: ${fmt(before, ind.unit)}`;
       }
