@@ -3,7 +3,7 @@
 Files:
 - `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 12 KB when compressed.
 - `sw.js`, `manifest.webmanifest`, `icon.svg`: these let the form open with no signal and be added to a phone's home screen.
-- `db/schema.sql`: the database for a new Supabase project, kept separate from STAR.
+- `db/001_schema.sql` (then `db/002_dashboard_rows.sql`): the database for a new Supabase project, kept separate from STAR.
 
 ## How people use it
 - **Families** get their own link on WhatsApp: `https://<site>/index.html?t=<family access_token>`. It opens only that family's journal.
@@ -13,7 +13,7 @@ Files:
 - No email address is collected.
 
 ## Setup
-Done on 21 Dec 2026: the Supabase project `cii-malawi` (ref `uocukefbdkutcgksanwz`, Frankfurt) has been created, `db/schema.sql` has been applied with the 12 groups, and the access rules were tested on it. `index.html` already holds the project URL and publishable key.
+Done on 21 Dec 2026: the Supabase project `cii-malawi` (ref `uocukefbdkutcgksanwz`, Frankfurt) has been created, `db/001_schema.sql` (then `db/002_dashboard_rows.sql`) has been applied with the 12 groups, and the access rules were tested on it. `index.html` already holds the project URL and publishable key.
 
 Still to do:
 1. (Done, see above.)
