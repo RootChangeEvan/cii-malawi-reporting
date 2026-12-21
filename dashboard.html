@@ -40,6 +40,8 @@ select{font:inherit;padding:7px 10px;border:1px solid var(--axis);border-radius:
 .card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 16px}
 .tile{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px}
+.period{margin:0 0 8px;font-size:14px}
+.period small{display:block;color:var(--text-secondary);font-size:13px}
 .tile .lab{font-size:13px;color:var(--text-secondary)}
 .tile .val{font-size:26px;font-weight:600;margin:4px 0 2px}
 .tile .delta{font-size:13px;color:var(--text-secondary)}
@@ -88,6 +90,7 @@ th{color:var(--text-secondary);font-weight:600}
     <label id="customTo" hidden>To<select id="fTo"></select></label>
   </div>
   <div id="banner" class="banner" hidden></div>
+  <p class="period" id="period"></p>
   <div class="tiles" id="tiles"></div>
 
   <section class="card">
@@ -254,44 +257,59 @@ function buildFilters(){
 function renderTiles(){
   const rows = scopeRows().filter(r => inRange(r.month));
   const box = $('tiles'); box.replaceChildren();
+  const per = $('period'); per.replaceChildren();
   if (!rows.length){ box.append(el('div', {class:'tile'}, 'No data for this selection.')); return; }
+  // One month for every tile: the latest month in the range.
   const months = [...new Set(rows.map(r => r.month))].sort();
-  const last = months[months.length-1], first = months[0];
-  const at = m => rows.filter(r => r.month === m);
-  const fams = at(last).reduce((s,r) => s + (r.families||0), 0);
-  const roster = at(last).reduce((s,r) => s + (r.roster||0), 0);
-  const tile = (lab, val, delta, cls, hero) => {
+  const last = months[months.length-1];
+  const now = rows.filter(r => r.month === last);
+  const groupsNow = [...new Set(now.map(r => r.group_name))];
+  // One comparison for every tile: the same groups, one month earlier.
+  const prevM = mAdd(last, -1);
+  const before = rows.filter(r => r.month === prevM && groupsNow.includes(r.group_name));
+  const fams = now.reduce((s,r) => s + (r.families||0), 0);
+  const roster = now.reduce((s,r) => s + (r.roster||0), 0);
+  // Period line: which month, which groups, and who is missing.
+  const inScope = groupsInScope().filter(([,c]) => INCLUDE_TEST || c !== 20).map(([g]) => g).filter(g => state.group === 'all' || g === state.group);
+  const missing = inScope.filter(g => !groupsNow.includes(g) && rows.some(r => r.group_name === g));
+  per.append(el('b', {}, `Latest month: ${mLabel(last)}`), document.createTextNode(` · ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}, ${fams} families reporting. Changes are compared with ${mLabel(prevM)} for the same groups.`));
+  if (missing.length){
+    const lastOf = g => rows.filter(r => r.group_name === g).map(r => r.month).sort().pop();
+    const byMonth = {}; missing.forEach(g => (byMonth[lastOf(g)] = byMonth[lastOf(g)] || []).push(g));
+    per.append(el('small', {}, 'Not included: ' + Object.entries(byMonth).map(([m, gs]) => `${gs.join(', ')} (latest figures ${mLabel(m)})`).join('; ') + '.'));
+  }
+  const ind = k => IND.find(i => i.k === k);
+  const tile = (lab, val, line, cls, hero) => {
     const t = el('div', {class:'tile' + (hero ? ' hero' : '')});
-    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val));
-    if (delta) t.append(el('div', {class:'delta ' + (cls||'')}, delta));
+    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val), el('div', {class:'delta ' + (cls||'')}, line));
     box.append(t);
   };
-  const ind = k => IND.find(i => i.k === k);
-  // Baseline: each group that reported in the latest month, at its own first month in the range,
-  // so the change compares the same groups (not a different mix of cohorts).
-  const lastGroups = [...new Set(at(last).map(r => r.group_name))];
-  const baseRows = lastGroups.map(g => rows.find(r => r.group_name === g)).filter(Boolean);
-  const baseMonths = [...new Set(baseRows.map(r => r.month))];
-  const since = baseMonths.length === 1 ? 'since ' + mLabel(baseMonths[0]) : "since each group's first month";
-  const deltaText = (k) => {
-    const i = ind(k), a = combine(baseRows, i), b = combine(at(last), i);
-    if (a == null || b == null || (baseMonths.length === 1 && baseMonths[0] === last)) return [null, ''];
-    const diff = b - a, pct = a ? 100*diff/Math.abs(a) : null;
-    const word = i.unit === '%' ? `${diff >= 0 ? '+' : ''}${Math.round(diff)} points`
-      : i.unit === '0-10' ? `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} points`
-      : (pct == null ? '' : `${diff >= 0 ? '+' : ''}${Math.round(pct)}%`);
-    const small = i.unit === 'MWK' ? Math.abs(pct||0) < 1 : Math.abs(diff) < 0.5;
-    const good = i.good === 'up' ? diff > 0 : i.good === 'down' ? diff < 0 : null;
-    return [`${diff >= 0 ? '▲' : '▼'} ${word} ${since}`, good == null || small ? '' : good ? 'up' : 'down'];
+  const metric = (k, hero) => {
+    const i = ind(k), b = combine(now, i), a = combine(before, i);
+    if (b == null){
+      // say why it is blank, and give the latest figure for the same groups
+      const earlier = months.slice(0, -1).reverse().find(m => combine(rows.filter(r => r.month === m && groupsNow.includes(r.group_name)), i) != null);
+      const reportGap = now.every(r => r.source === 'reports') && last >= '2025-05' && last <= '2025-08';
+      const why = reportGap ? `Not in the May to Aug 2025 report charts.` : `Not recorded for ${mLabel(last)}.`;
+      const prev = earlier ? ` Latest: ${fmt(combine(rows.filter(r => r.month === earlier && groupsNow.includes(r.group_name)), i), i.unit)} in ${mLabel(earlier)}.` : '';
+      tile(i.label, '–', why + prev, '', hero); return;
+    }
+    let line = `No figure for ${mLabel(prevM)} to compare`, cls = '';
+    if (a != null){
+      const diff = b - a;
+      const amount = i.unit === '%' ? `${Math.abs(Math.round(diff))} percentage points`
+        : i.unit === '0-10' ? `${Math.abs(diff).toFixed(1)} points`
+        : i.unit === 'MWK' ? `MK ${Math.abs(Math.round(diff)).toLocaleString('en')}` : Math.abs(diff).toFixed(1);
+      const small = i.unit === 'MWK' ? Math.abs(diff) < Math.abs(a)*0.01 : Math.abs(diff) < 0.5;
+      line = small ? `About the same as ${mLabel(prevM)}` : `${diff > 0 ? '▲ Up' : '▼ Down'} ${amount} from ${mLabel(prevM)}`;
+      const good = i.good === 'up' ? diff > 0 : diff < 0;
+      cls = small || i.good == null ? '' : good ? 'up' : 'down';
+    }
+    tile(i.label, fmt(b, i.unit), line, cls, hero);
   };
-  const inc = combine(at(last), ind('avg_income'));
-  const [d1, c1] = deltaText('avg_income');
-  tile(`Average monthly income, ${mLabel(last)}`, fmt(inc, 'MWK'), d1, c1, true);
-  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${mLabel(last)}`);
-  for (const k of ['pct_saving','pct_debt','income_satisfaction']){
-    const i = ind(k), [d, c] = deltaText(k);
-    tile(i.label, fmt(combine(at(last), i), i.unit), d, c);
-  }
+  metric('avg_income', true);
+  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}`, '');
+  metric('pct_saving'); metric('pct_debt'); metric('income_satisfaction');
 }
 
 /* ---------------------------------------------------------------- chart */
