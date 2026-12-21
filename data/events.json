@@ -1,0 +1,11 @@
+{
+  "about": "Events drawn on the Analysis page timeline. Add cash transfer dates and other program or economic events here. type: program, economy or data. 'to' is optional for events that last more than one month. cohort is optional (only shown when that cohort is in view).",
+  "events": [
+    {"month": "2023-06", "label": "Cohort 1 joins", "type": "program", "cohort": 1},
+    {"month": "2023-11", "label": "Kwacha devalued 44%", "type": "economy"},
+    {"month": "2024-06", "label": "Cohort 2 joins", "type": "program", "cohort": 2},
+    {"month": "2025-05", "to": "2025-08", "label": "Figures read from report charts; some indicators missing", "type": "data"},
+    {"month": "2025-06", "label": "Cohort 3 joins", "type": "program", "cohort": 3},
+    {"month": "2025-07", "label": "Cohort 1's last report", "type": "program", "cohort": 1}
+  ]
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CII Malawi: how families are doing</title>
+<link rel="stylesheet" href="cii.css">
+<style>
+main{max-width:980px}
+.intro{font-size:17px;line-height:1.55;margin:8px 0 20px;max-width:760px}
+.big{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:20px;margin:0 0 20px}
+.big .n{font-size:56px;font-weight:700;line-height:1;color:var(--brand)}
+.big .what{font-size:17px;margin:8px 0 4px;max-width:640px}
+.big .detail{font-size:14px;color:var(--text-secondary)}
+.sj .early{font-size:12px;color:var(--text-secondary);margin:10px 0 0}
+.plain{font-size:14px;max-width:760px}
+@media (max-width:640px){ .big .n{font-size:44px} .intro{font-size:16px} }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <div>
+    <h1>CII Malawi</h1>
+    <p>How families are doing since they joined</p>
+  </div>
+  <nav aria-label="Pages"><a href="overview.html" aria-current="page">Overview</a><a href="dashboard.html">Analysis</a></nav>
+</header>
+<main>
+  <!-- DRAFT intro, built from the data. Root Change: add a sentence on what CII gives families (for example the cash investment and group support). -->
+  <p class="intro" id="intro"></p>
+
+  <div class="big" id="big"></div>
+
+  <h2 class="sec">Each group of families</h2>
+  <p class="secsub" id="cardsSub"></p>
+  <div class="since" id="cards"></div>
+
+  <section class="card">
+    <h2>Average monthly income since joining</h2>
+    <p class="sub" id="chartSub"></p>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chartWrap"></div>
+    <button class="link" id="toggleTable">Show the numbers as a table</button>
+    <div class="scroll" id="tableBox" hidden></div>
+  </section>
+
+  <!-- Family story: add one short story with the family's consent here. -->
+
+  <section class="card">
+    <details class="more">
+      <summary>About these numbers</summary>
+      <div class="plain" id="about"></div>
+    </details>
+  </section>
+</main>
+
+<script src="cii-core.js"></script>
+<script>
+MONEY.mode = 'real';
+const usdOf = v => v / priceFor(MONEY.base).mwk_per_usd;
+const usd = v => '$' + Math.round(usdOf(v)).toLocaleString('en');
+const COHORT = c => r => r.cohort === c;
+
+function render(){
+  const cs = cohorts().filter(c => c !== 20);
+  const firstOf = c => ROWS.find(r => r.cohort === c).month;
+  const lastFam = c => sinceJoining(COHORT(c), indOf('avg_income')).families;
+  const fams = cs.reduce((s,c) => s + lastFam(c), 0);
+  const groups = groupsOf().length;
+  const list = cs.map(firstOf).map(mLabel);
+  $('intro').textContent = `Since ${list[0]}, ${fams} families in ${groups} community groups in Malawi have taken part in CII. They joined in ${cs.length} rounds (${list.slice(0,-1).join(', ')} and ${list[list.length-1]}). Every month, each family writes down its income, savings, debt and wellbeing in a family journal. This page shows how those figures have changed since families joined.`;
+
+  // headline: the longest-running round of families
+  const c1 = cs[0], inc = indOf('avg_income'), s1 = sinceJoining(COHORT(c1), inc);
+  const months = mDiff(s1.firstMonths[0], s1.lastMonths[s1.lastMonths.length-1]) + 1;
+  const ratio = s1.now / s1.then;
+  const big = $('big'); big.replaceChildren(
+    el('div', {class:'n'}, ratio >= 1.95 ? `${ratio.toFixed(1)} times` : `${ratio >= 1 ? 'Up' : 'Down'} ${Math.abs(Math.round(100*(ratio-1)))}%`),
+    el('p', {class:'what'}, `The first ${s1.families} families earn ${ratio >= 1.95 ? ratio.toFixed(1) + ' times as much' : ratio >= 1 ? 'more' : 'less'} each month after ${months} months in CII, even after taking rising prices into account.`),
+    el('p', {class:'detail'}, `Average monthly income went from ${fmt(s1.then, 'MWK')} (about ${usd(s1.then)}) in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')} (about ${usd(s1.now)}) in ${monthsText(s1.lastMonths)}. Both are in ${mLabel(MONEY.base)} prices.`));
+
+  // one card per round of families
+  const cards = $('cards'); cards.replaceChildren();
+  cs.forEach((c, si) => {
+    const s = sinceJoining(COHORT(c), inc);
+    const m = mDiff(s.firstMonths[0], s.lastMonths[s.lastMonths.length-1]) + 1;
+    const card = el('div', {class:'sj'});
+    const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(`Joined ${mLabel(firstOf(c))}`));
+    card.append(h, el('div', {class:'meta'}, `${s.families} families in ${groupsOf(c).length} groups · ${m} months of journals`));
+    const dl = el('dl');
+    [['avg_income','Monthly income'],['avg_savings','Monthly savings'],['pct_debt','Families with debt']].forEach(([k, lab]) => {
+      const ind = indOf(k), x = sinceJoining(COHORT(c), ind);
+      // public page: no verdict on debt (borrowing can be for a business), or for families too new to judge
+      const neutral = k === 'pct_debt' || m < 6;
+      const ch = describeChange(neutral ? {...ind, good:null} : ind, x.then, x.now, {times:true, none:'No earlier figure'});
+      const dd = el('dd'); dd.append(el('b', {}, fmt(x.now, ind.unit)), el('span', {class: ch.cls + '-t'}, ch.cls === 'n' ? ch.text : ind.unit === 'MWK' ? `${ch.text} (was ${fmt(x.then, ind.unit)})` : ch.text));
+      dl.append(el('dt', {}, lab), dd);
+    });
+    card.append(dl);
+    if (m < 6) card.append(el('p', {class:'early'}, `These families joined ${m} months ago, so it is too early to judge change.`));
+    cards.append(card);
+  });
+  $('cardsSub').textContent = `Each group's first month compared with its latest month. Money is in ${mLabel(MONEY.base)} prices, so rising prices don't make families look better off than they are.`;
+
+  // chart: income by months since joining
+  const series = cs.map((c, si) => {
+    const rs = ROWS.filter(COHORT(c)), start = rs[0].month;
+    const ms = [...new Set(rs.map(r => r.month))];
+    return {name:`Joined ${mLabel(start)}`, color:COLORS[si % 4], pts: ms.map(m => ({m, x: mDiff(start, m) + 1, v: combine(rs.filter(r => r.month === m), inc)})).filter(p => p.v != null)};
+  });
+  const xs = Array.from({length: Math.max(...series.flatMap(s => s.pts.map(p => p.x)))}, (_,i) => i+1);
+  const {top, step} = scaleFor(series.flatMap(s => s.pts.map(p => p.v)), inc);
+  const lg = $('legend'); lg.replaceChildren(...series.map(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); return sp; }));
+  const wrap = $('chartWrap'); wrap.replaceChildren(); const panel = el('div', {class:'panel'}); wrap.append(panel);
+  const W = wrap.clientWidth || 800;
+  drawPlot(panel, series, {xs, top, step, ind:inc, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true});
+  $('chartSub').textContent = `Kwacha a month, in ${mLabel(MONEY.base)} prices. Each line starts in the month those families joined, so you can compare them at the same stage.`;
+  const t = el('table'), hr = el('tr'); hr.append(el('th', {}, 'Month in CII'), ...series.map(s => el('th', {}, s.name))); t.append(hr);
+  xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, 'MWK') : '–')); }); t.append(tr); });
+  $('tableBox').replaceChildren(t);
+
+  const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
+  const rate = Math.round(priceFor(MONEY.base).mwk_per_usd).toLocaleString('en');
+  $('about').replaceChildren(...[
+    `Where the numbers come from. Families fill in a family journal every month. Figures to ${mLabel(lastReport)} come from the CII group reports; later months come from the journals sent through the CII reporting form.`,
+    `Rising prices. Prices in Malawi rose by about a quarter to a third each year from 2023 to 2025. To make amounts from different months comparable, every amount is shown in ${mLabel(MONEY.base)} prices, using the national consumer price index from Malawi's National Statistical Office. A few months of the index are estimated.`,
+    `US dollars. Dollar amounts use the official rate in ${mLabel(MONEY.base)} (about ${rate} kwacha to the dollar) and are rounded. They are a guide only.`,
+    `Debt. Most CII families have some debt. Borrowing is not always a bad sign: it can pay for a business or school fees. The Analysis page shows how much families owe.`,
+    `Privacy. These are group averages. No family can be identified, and any group with fewer than 5 journals in a month shows no averages.`,
+  ].map(x => { const [b, ...rest] = x.split('. '); const p = el('p'); p.append(el('b', {}, b + '. '), document.createTextNode(rest.join('. '))); return p; }),
+  (() => { const p = el('p'); const a = el('a', {href:'dashboard.html'}, 'Analysis page'); p.append(document.createTextNode('For every indicator, group and month, see the '), a, document.createTextNode('.')); return p; })());
+}
+document.addEventListener('click', e => { if (e.target.id === 'toggleTable'){ const box = $('tableBox'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+load().then(render);
+</script>
+</body>
+</html>

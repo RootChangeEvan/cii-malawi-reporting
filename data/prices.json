@@ -1,0 +1,197 @@
+{
+ "about": "Malawi national consumer price index (December 2021 = 100) from the National Statistical Office, and the official kwacha per US dollar rate. Used to show money in the prices of one month and in US dollars. Add a row each month when the NSO publishes the new index.",
+ "sources": [
+  "National Statistical Office of Malawi, monthly CPI releases (nsomalawi.mw)",
+  "Bridgepath Capital, Malawi Monthly Economic Report, Nov 2025 (inflation and MWK/USD middle rates, Nov 2024 to Nov 2025)",
+  "BNN Bloomberg, 9 Nov 2023: kwacha devalued 44% from 1,180.29 to 1,700 per dollar",
+  "take-profit.org (NSO CPI for Jun and Jul 2023)"
+ ],
+ "months": {
+  "2023-06": {
+   "cpi": 139.0,
+   "cpi_note": "official, as reported by take-profit.org",
+   "mwk_per_usd": 1103,
+   "usd_note": "estimated between Jan 2023 (1,025.50) and 8 Nov 2023 (1,180.29)"
+  },
+  "2023-07": {
+   "cpi": 142.0,
+   "cpi_note": "official, as reported by take-profit.org",
+   "mwk_per_usd": 1118,
+   "usd_note": "estimated between Jan 2023 (1,025.50) and 8 Nov 2023 (1,180.29)"
+  },
+  "2023-08": {
+   "cpi": 144.1,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1134,
+   "usd_note": "estimated between Jan 2023 (1,025.50) and 8 Nov 2023 (1,180.29)"
+  },
+  "2023-09": {
+   "cpi": 146.4,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1149,
+   "usd_note": "estimated between Jan 2023 (1,025.50) and 8 Nov 2023 (1,180.29)"
+  },
+  "2023-10": {
+   "cpi": 151.3,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1165,
+   "usd_note": "estimated between Jan 2023 (1,025.50) and 8 Nov 2023 (1,180.29)"
+  },
+  "2023-11": {
+   "cpi": 162.8,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1700,
+   "usd_note": "after the 9 Nov 2023 devaluation"
+  },
+  "2023-12": {
+   "cpi": 168.7,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-01": {
+   "cpi": 171.0,
+   "cpi_note": "estimated between known months",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-02": {
+   "cpi": 173.2,
+   "cpi_note": "estimated between known months",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-03": {
+   "cpi": 175.6,
+   "cpi_note": "estimated between known months",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-04": {
+   "cpi": 177.9,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-05": {
+   "cpi": 181.1,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-06": {
+   "cpi": 185.5,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-07": {
+   "cpi": 189.2,
+   "cpi_note": "estimated between known months",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-08": {
+   "cpi": 193.0,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-09": {
+   "cpi": 196.6,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-10": {
+   "cpi": 200.3,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750 after the devaluation"
+  },
+  "2024-11": {
+   "cpi": 206.7,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750.11,
+   "usd_note": "official middle rate"
+  },
+  "2024-12": {
+   "cpi": 216.1,
+   "cpi_note": "official",
+   "mwk_per_usd": 1749.93,
+   "usd_note": "official middle rate"
+  },
+  "2025-01": {
+   "cpi": 219.7,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation (2024 month estimated)",
+   "mwk_per_usd": 1750.35,
+   "usd_note": "official middle rate"
+  },
+  "2025-02": {
+   "cpi": 226.4,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation (2024 month estimated)",
+   "mwk_per_usd": 1749.65,
+   "usd_note": "official middle rate"
+  },
+  "2025-03": {
+   "cpi": 229.2,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation (2024 month estimated)",
+   "mwk_per_usd": 1750.25,
+   "usd_note": "official middle rate"
+  },
+  "2025-04": {
+   "cpi": 229.9,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750.51,
+   "usd_note": "official middle rate"
+  },
+  "2025-05": {
+   "cpi": 231.2,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750.67,
+   "usd_note": "official middle rate"
+  },
+  "2025-06": {
+   "cpi": 235.7,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750.48,
+   "usd_note": "official middle rate"
+  },
+  "2025-07": {
+   "cpi": 240.9,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation (2024 month estimated)",
+   "mwk_per_usd": 1750.58,
+   "usd_note": "official middle rate"
+  },
+  "2025-08": {
+   "cpi": 247.4,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1749.95,
+   "usd_note": "official middle rate"
+  },
+  "2025-09": {
+   "cpi": 253.0,
+   "cpi_note": "worked out from the 2024 index and year-on-year inflation",
+   "mwk_per_usd": 1750.37,
+   "usd_note": "official middle rate"
+  },
+  "2025-10": {
+   "cpi": 258.6,
+   "cpi_note": "official",
+   "mwk_per_usd": 1749.95,
+   "usd_note": "official middle rate"
+  },
+  "2025-11": {
+   "cpi": 264.4,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750.07,
+   "usd_note": "official middle rate"
+  },
+  "2025-12": {
+   "cpi": 272.3,
+   "cpi_note": "official",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: same as Nov 2025"
+  }
+ }
+}

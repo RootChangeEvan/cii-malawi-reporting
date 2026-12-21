@@ -36,7 +36,19 @@ Still to do:
 - On a local Postgres: the access rules (wrong family or wrong coordinator is refused), retried sends, replacing a journal and the summary view.
 - In a phone-sized Chrome window: a full journal filled in with no signal, the page reloaded while offline, then sent once the signal came back. All answers landed in the database.
 
-## Dashboard (`dashboard.html`)
+## Dashboard pages
+- `overview.html` is the Overview, for funders and the public. It shows change since joining for each round of families, in prices adjusted for inflation, one income chart and notes on the numbers. Its intro is built from the data; add a sentence on what CII gives families, and a family story (with consent) where the page marks it.
+- `dashboard.html` is the Analysis page, for the Root Change team. Details below.
+- `cii-core.js` and `cii.css` are shared by both pages.
+
+### Prices and events (update these by hand)
+- `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
+- `data/events.json`: events drawn on the Analysis timeline (cohort starts, devaluation, data gaps). Add cash transfer dates here.
+
+## Analysis page (`dashboard.html`)
+- Money can be shown adjusted for prices (default), as reported, or in US dollars.
+- Since joining CII: each cohort's (or group's) first month against its latest month.
+- Latest month tiles, trends with event markers, four key indicators side by side, a table of every group (choose columns, compare with last month, 3 months, a year or when they joined; cards on a phone), and a CSV download.
 - Shows group results by month: income, savings, debt, satisfaction scores, income by source and household size, for all cohorts, one cohort or one group.
 - Data: `data/history-2023-2025.json` (group figures from the June 2023 to August 2025 reports) plus live figures from the journals, through the Supabase function `dashboard_rows`. For any group and month that has journals, the journal figures replace the report figures.
 - Definitions match the old reports. Average savings is across all reporting families. Average debt is across families that have debt. When groups are combined, each group is weighted by its number of families.
