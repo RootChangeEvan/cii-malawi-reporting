@@ -35,3 +35,10 @@ Still to do:
 ## Tested
 - On a local Postgres: the access rules (wrong family or wrong coordinator is refused), retried sends, replacing a journal and the summary view.
 - In a phone-sized Chrome window: a full journal filled in with no signal, the page reloaded while offline, then sent once the signal came back. All answers landed in the database.
+
+## Dashboard (`dashboard.html`)
+- Shows group results by month: income, savings, debt, satisfaction scores, income by source and household size, for all cohorts, one cohort or one group.
+- Data: `data/history-2023-2025.json` (group figures from the June 2023 to August 2025 reports) plus live figures from the journals, through the Supabase function `dashboard_rows`. For any group and month that has journals, the journal figures replace the report figures.
+- Definitions match the old reports. Average savings is across all reporting families. Average debt is across families that have debt. When groups are combined, each group is weighted by its number of families.
+- Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows the count but no averages.
+- Add `?test=1` to the address to include the test group.

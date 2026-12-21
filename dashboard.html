@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CII Malawi Dashboard</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --page:#f6f8f7; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --brand:#1f5f4a; --wash:#e7f1ec;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+  --good:#006c10; --bad:#b3261e; --flat:#666666; --na:#9c9c9c;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --brand:#7fc8a9; --wash:#1d2a25;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+    --good:#53c556; --bad:#eb6263; --flat:#9c9c9c; --na:#666666;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh}
+header{background:#1f5f4a;color:#fff;padding:14px 20px}
+header h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:0 0 16px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--text-secondary);gap:4px}
+select{font:inherit;padding:7px 10px;border:1px solid var(--axis);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--surface-1);color:var(--text-primary);padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--axis)}
+.seg button.on{background:var(--brand);color:var(--surface-1);font-weight:600}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 16px}
+.card h2{font-size:16px;margin:0 0 2px}
+.card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 16px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px}
+.tile .lab{font-size:13px;color:var(--text-secondary)}
+.tile .val{font-size:26px;font-weight:600;margin:4px 0 2px}
+.tile .delta{font-size:13px;color:var(--text-secondary)}
+.tile .delta.up{color:var(--good)} .tile .delta.down{color:var(--bad)}
+.hero{grid-column:span 2}
+.hero .val{font-size:48px;line-height:1.1}
+.chart-wrap{position:relative}
+svg text{font-family:inherit}
+.tick{fill:var(--text-secondary);font-size:12px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-secondary);margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:2px;border-radius:1px}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:150px;display:none;z-index:3}
+.tip .m{color:var(--text-secondary);margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tip .r i{display:inline-block;width:12px;height:2px}
+.tip .r b{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:600}
+.scroll{overflow-x:auto}
+.st{display:inline-flex;align-items:center;gap:4px}
+.st.g{color:var(--good)} .st.d{color:var(--bad)} .st.f{color:var(--flat)} .st.n{color:var(--na)}
+.link{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline}
+.note{font-size:12px;color:var(--text-secondary)}
+.banner{background:var(--wash);border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 16px}
+@media (max-width:640px){ main{padding:12px} .hero{grid-column:auto} .hero .val{font-size:38px} .tile .val{font-size:22px} }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <h1>CII Malawi Dashboard</h1>
+  <p>Monthly family journals · group results across all CII families</p>
+</header>
+<main>
+  <div class="filters" role="group" aria-label="Filters">
+    <label>Cohort<select id="fCohort"></select></label>
+    <label>Group<select id="fGroup"></select></label>
+    <label>Time<span class="seg" id="fRange"><button data-r="all">All time</button><button data-r="12">Last 12 months</button><button data-r="custom">Custom</button></span></label>
+    <label id="customFrom" hidden>From<select id="fFrom"></select></label>
+    <label id="customTo" hidden>To<select id="fTo"></select></label>
+  </div>
+  <div id="banner" class="banner" hidden></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Trends</h2>
+    <p class="sub" id="trendSub"></p>
+    <div class="filters" style="margin-bottom:8px">
+      <label>Indicator<select id="fInd"></select></label>
+      <label>Line up by<span class="seg" id="fAxis"><button data-a="cal">Calendar month</button><button data-a="rel">Months in CII</button></span></label>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" width="100%"></svg><div class="tip" id="tip"></div></div>
+    <button class="link" id="toggleTable">Show the numbers as a table</button>
+    <div class="scroll" id="trendTable" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Indicator health</h2>
+    <p class="sub" id="healthSub"></p>
+    <div class="filters" style="margin-bottom:8px">
+      <label>Compare with<span class="seg" id="fCmp"><button data-c="1">Last month</button><button data-c="3">3 months before</button><button data-c="12">A year before</button></span></label>
+    </div>
+    <div class="scroll" id="health"></div>
+    <p class="note">▲ up more than 5% · ● within 5% · ▼ down more than 5% · – no data to compare. Green and red show whether the change is good for families: less debt is shown as good.</p>
+  </section>
+
+  <p class="note" id="sources"></p>
+</main>
+
+<script>
+/* =====================================================================
+   CONFIG. The publishable key can only read group-level summaries.
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: 'https://uocukefbdkutcgksanwz.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_vNXUhS20HtU0TAQTI0Mu_A_eVjZYfCN',
+  HISTORY: 'data/history-2023-2025.json',
+};
+const INCLUDE_TEST = new URLSearchParams(location.search).get('test') === '1';
+
+/* Indicators. kind: how groups combine. 'mean' = weighted by families,
+   'debtmean' = weighted by families with debt, 'share' = numerator / families. */
+const IND = [
+  {k:'avg_income', label:'Average monthly income', unit:'MWK', kind:'mean', good:'up'},
+  {k:'avg_savings', label:'Average monthly savings', unit:'MWK', kind:'mean', good:'up'},
+  {k:'pct_saving', label:'Families saving', unit:'%', kind:'share', num:'families_saving', good:'up'},
+  {k:'pct_debt', label:'Families with debt', unit:'%', kind:'share', num:'families_with_debt', good:'down'},
+  {k:'avg_debt', label:'Average debt (families with debt)', unit:'MWK', kind:'debtmean', good:'down'},
+  {k:'income_satisfaction', label:'Income satisfaction', unit:'0-10', kind:'mean', good:'up'},
+  {k:'sat_quality_time', label:'Family time satisfaction', unit:'0-10', kind:'mean', good:'up'},
+  {k:'sat_health', label:'Family health', unit:'0-10', kind:'mean', good:'up'},
+  {k:'sat_housing', label:'Housing satisfaction', unit:'0-10', kind:'mean', good:'up'},
+  {k:'sat_school', label:'School satisfaction', unit:'0-10', kind:'mean', good:'up'},
+  {k:'sat_grades', label:"Children's grades", unit:'0-10', kind:'mean', good:'up'},
+  {k:'inc_informal_bus', label:'Income: small business', unit:'MWK', kind:'mean', good:'up'},
+  {k:'inc_informal_emp', label:'Income: casual work', unit:'MWK', kind:'mean', good:'up'},
+  {k:'avg_household_size', label:'Household size', unit:'people', kind:'mean', good:null},
+];
+const HEALTH = ['avg_income','avg_savings','pct_saving','pct_debt','avg_debt','income_satisfaction','sat_quality_time'];
+const COLORS = ['var(--series-1)','var(--series-2)','var(--series-3)','var(--series-4)'];
+
+let ROWS = [];                       // all group-month rows, both sources
+let liveError = null;
+const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', cmp:'3', table:false};
+
+/* ------------------------------------------------------------ helpers */
+const $ = id => document.getElementById(id);
+const el = (tag, attrs={}, text) => { const e = document.createElement(tag); for (const [k,v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+const svgEl = (tag, attrs={}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k,v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mLabel = m => MON[+m.slice(5,7)-1] + ' ' + m.slice(0,4);
+const mAdd = (m, n) => { const d = new Date(+m.slice(0,4), +m.slice(5,7)-1+n, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const mDiff = (a, b) => (+b.slice(0,4) - +a.slice(0,4))*12 + (+b.slice(5,7) - +a.slice(5,7));
+function fmt(v, unit){
+  if (v == null || isNaN(v)) return '–';
+  if (unit === 'MWK') return 'MK ' + Math.round(v).toLocaleString('en');
+  if (unit === '%') return Math.round(v) + '%';
+  if (unit === '0-10') return v.toFixed(1);
+  return (Math.round(v*10)/10).toLocaleString('en');
+}
+function compact(v, unit){
+  if (unit === 'MWK') return v >= 1000 ? (v/1000).toLocaleString('en',{maximumFractionDigits:0}) + 'K' : String(Math.round(v));
+  if (unit === '%') return Math.round(v) + '%';
+  return String(Math.round(v*10)/10);
+}
+
+/* ---------------------------------------------------------------- data */
+async function load(){
+  const h = await fetch(CONFIG.HISTORY).then(r => r.json());
+  ROWS = h.rows.map(r => { const o = {source:'reports'}; h.fields.forEach((f,i) => o[f] = r[i]); return o; });
+  try {
+    const r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/dashboard_rows', {method:'POST',
+      headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY},
+      body: JSON.stringify({p_include_test: INCLUDE_TEST})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const live = await r.json();
+    live.forEach(x => {
+      x.month = x.month.slice(0,7);
+      ROWS = ROWS.filter(o => !(o.group_name === x.group_name && o.month === x.month));   // journals win
+      ROWS.push(x);
+    });
+  } catch(e){ liveError = e.message; }
+  ROWS.forEach(r => { r.cohort = +r.cohort; });
+  ROWS.sort((a,b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0);
+}
+
+/* Combine group rows for one month into one value for an indicator. */
+function combine(rows, ind){
+  let num = 0, den = 0;
+  for (const r of rows){
+    if (ind.kind === 'share'){ if (r[ind.num] == null || !r.families) continue; num += r[ind.num]; den += r.families; }
+    else if (ind.kind === 'debtmean'){ const w = r.families_with_debt; if (r[ind.k] == null || !w) continue; num += r[ind.k]*w; den += w; }
+    else { const w = r.families; if (r[ind.k] == null || !w) continue; num += r[ind.k]*w; den += w; }
+  }
+  if (!den) return null;
+  return ind.kind === 'share' ? 100*num/den : num/den;
+}
+function groupsInScope(){
+  return [...new Map(ROWS.filter(r => state.cohort === 'all' || r.cohort == state.cohort)
+    .map(r => [r.group_name, r.cohort])).entries()].sort((a,b) => a[1]-b[1] || a[0].localeCompare(b[0]));
+}
+function inRange(m){
+  const [lo, hi] = monthBounds();
+  return m >= lo && m <= hi;
+}
+function allMonths(){ return [...new Set(ROWS.map(r => r.month))].sort(); }
+function monthBounds(){
+  const ms = allMonths(), last = ms[ms.length-1];
+  if (state.range === '12') return [mAdd(last, -11), last];
+  if (state.range === 'custom' && state.from && state.to) return [state.from <= state.to ? state.from : state.to, state.to >= state.from ? state.to : state.from];
+  return [ms[0], last];
+}
+/* Series for the chart: one per cohort (all cohorts), per group (one cohort), or one. */
+function seriesDefs(){
+  if (state.group !== 'all') return [{name:state.group, filter:r => r.group_name === state.group}];
+  if (state.cohort === 'all') return [1,2,3].concat(INCLUDE_TEST ? [20] : []).filter(c => ROWS.some(r => r.cohort === c))
+    .map(c => ({name: c === 20 ? 'Test group' : 'Cohort ' + c, filter:r => r.cohort === c}));
+  return groupsInScope().map(([g]) => ({name:g, filter:r => r.group_name === g}));
+}
+function scopeRows(){ return ROWS.filter(r => (state.cohort === 'all' || r.cohort == state.cohort) && (state.group === 'all' || r.group_name === state.group) && (INCLUDE_TEST || r.cohort !== 20)); }
+
+/* -------------------------------------------------------------- filters */
+function buildFilters(){
+  const cs = [...new Set(ROWS.map(r => r.cohort))].filter(c => INCLUDE_TEST || c !== 20).sort((a,b) => a-b);
+  const fc = $('fCohort'); fc.replaceChildren(el('option', {value:'all'}, 'All cohorts'), ...cs.map(c => el('option', {value:c}, c === 20 ? 'Test group' : 'Cohort ' + c)));
+  fc.value = state.cohort;
+  const fg = $('fGroup'); fg.replaceChildren(el('option', {value:'all'}, 'All groups'), ...groupsInScope().filter(([,c]) => INCLUDE_TEST || c !== 20).map(([g]) => el('option', {value:g}, g)));
+  fg.value = state.group;
+  const ms = allMonths();
+  for (const id of ['fFrom','fTo']) $(id).replaceChildren(...ms.map(m => el('option', {value:m}, mLabel(m))));
+  if (!state.from) { state.from = ms[0]; state.to = ms[ms.length-1]; }
+  $('fFrom').value = state.from; $('fTo').value = state.to;
+  $('fInd').replaceChildren(...IND.map(i => el('option', {value:i.k}, i.label)));
+  $('fInd').value = state.ind;
+  document.querySelectorAll('#fRange button').forEach(b => b.classList.toggle('on', b.dataset.r === state.range));
+  document.querySelectorAll('#fAxis button').forEach(b => b.classList.toggle('on', b.dataset.a === state.axis));
+  document.querySelectorAll('#fCmp button').forEach(b => b.classList.toggle('on', b.dataset.c === state.cmp));
+  $('customFrom').hidden = $('customTo').hidden = state.range !== 'custom';
+}
+
+/* ---------------------------------------------------------------- tiles */
+function renderTiles(){
+  const rows = scopeRows().filter(r => inRange(r.month));
+  const box = $('tiles'); box.replaceChildren();
+  if (!rows.length){ box.append(el('div', {class:'tile'}, 'No data for this selection.')); return; }
+  const months = [...new Set(rows.map(r => r.month))].sort();
+  const last = months[months.length-1], first = months[0];
+  const at = m => rows.filter(r => r.month === m);
+  const fams = at(last).reduce((s,r) => s + (r.families||0), 0);
+  const roster = at(last).reduce((s,r) => s + (r.roster||0), 0);
+  const tile = (lab, val, delta, cls, hero) => {
+    const t = el('div', {class:'tile' + (hero ? ' hero' : '')});
+    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val));
+    if (delta) t.append(el('div', {class:'delta ' + (cls||'')}, delta));
+    box.append(t);
+  };
+  const ind = k => IND.find(i => i.k === k);
+  // Baseline: each group that reported in the latest month, at its own first month in the range,
+  // so the change compares the same groups (not a different mix of cohorts).
+  const lastGroups = [...new Set(at(last).map(r => r.group_name))];
+  const baseRows = lastGroups.map(g => rows.find(r => r.group_name === g)).filter(Boolean);
+  const baseMonths = [...new Set(baseRows.map(r => r.month))];
+  const since = baseMonths.length === 1 ? 'since ' + mLabel(baseMonths[0]) : "since each group's first month";
+  const deltaText = (k) => {
+    const i = ind(k), a = combine(baseRows, i), b = combine(at(last), i);
+    if (a == null || b == null || (baseMonths.length === 1 && baseMonths[0] === last)) return [null, ''];
+    const diff = b - a, pct = a ? 100*diff/Math.abs(a) : null;
+    const word = i.unit === '%' ? `${diff >= 0 ? '+' : ''}${Math.round(diff)} points`
+      : i.unit === '0-10' ? `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} points`
+      : (pct == null ? '' : `${diff >= 0 ? '+' : ''}${Math.round(pct)}%`);
+    const small = i.unit === 'MWK' ? Math.abs(pct||0) < 1 : Math.abs(diff) < 0.5;
+    const good = i.good === 'up' ? diff > 0 : i.good === 'down' ? diff < 0 : null;
+    return [`${diff >= 0 ? '▲' : '▼'} ${word} ${since}`, good == null || small ? '' : good ? 'up' : 'down'];
+  };
+  const inc = combine(at(last), ind('avg_income'));
+  const [d1, c1] = deltaText('avg_income');
+  tile(`Average monthly income, ${mLabel(last)}`, fmt(inc, 'MWK'), d1, c1, true);
+  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${mLabel(last)}`);
+  for (const k of ['pct_saving','pct_debt','income_satisfaction']){
+    const i = ind(k), [d, c] = deltaText(k);
+    tile(i.label, fmt(combine(at(last), i), i.unit), d, c);
+  }
+}
+
+/* ---------------------------------------------------------------- chart */
+function renderChart(){
+  const ind = IND.find(i => i.k === state.ind);
+  const defs = seriesDefs();
+  const rows = scopeRows().filter(r => inRange(r.month));
+  const series = defs.map((d, si) => {
+    const rs = rows.filter(d.filter);
+    const months = [...new Set(rs.map(r => r.month))].sort();
+    const start = rs.length ? ROWS.filter(d.filter).map(r => r.month).sort()[0] : null;   // first month in CII
+    const pts = months.map(m => ({m, x: state.axis === 'rel' ? mDiff(start, m) + 1 : m, v: combine(rs.filter(r => r.month === m), ind)})).filter(p => p.v != null);
+    return {name:d.name, color:COLORS[si % 4], pts};
+  }).filter(s => s.pts.length);
+  $('trendSub').textContent = `${ind.label} (${ind.unit}), ${state.group !== 'all' ? state.group : state.cohort === 'all' ? 'by cohort' : 'by group'}` +
+    (state.axis === 'rel' ? ', lined up by months since each joined CII.' : '.') + (series.length > 1 ? '' : '');
+  // legend
+  const lg = $('legend'); lg.replaceChildren();
+  if (series.length > 1) series.forEach(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); lg.append(sp); });
+  // scales
+  const svg = $('chart'); svg.replaceChildren();
+  const W = $('chartWrap').clientWidth || 800, H = Math.max(240, Math.min(360, W*0.45));
+  const m = {l:52, r: series.length > 1 ? 110 : 60, t:14, b:30};
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.setAttribute('aria-label', `${ind.label} chart. Numbers are in the table below.`);
+  if (!series.length){ const t = svgEl('text', {x:W/2, y:H/2, 'text-anchor':'middle', class:'tick'}); t.textContent = 'No data for this indicator and selection.'; svg.append(t); renderTable([], ind); return; }
+  let xs;
+  if (state.axis === 'rel'){ const mx = Math.max(...series.flatMap(s => s.pts.map(p => p.x))); xs = Array.from({length:mx}, (_,i) => i+1); }
+  else { const [lo, hi] = monthBounds(); xs = []; for (let c = lo; c <= hi; c = mAdd(c,1)) xs.push(c); }
+  const xi = new Map(xs.map((x,i) => [x,i]));
+  const X = i => m.l + (xs.length === 1 ? (W-m.l-m.r)/2 : i*(W-m.l-m.r)/(xs.length-1));
+  const vals = series.flatMap(s => s.pts.map(p => p.v));
+  let vmax = Math.max(...vals); if (ind.unit === '0-10') vmax = 10; if (ind.unit === '%') vmax = 100;
+  const step = niceStep(vmax/4); const top = Math.ceil(vmax/step)*step || 1;
+  const Y = v => m.t + (H-m.t-m.b)*(1 - v/top);
+  for (let v = 0; v <= top + 1e-9; v += step){
+    svg.append(svgEl('line', {x1:m.l, x2:W-m.r, y1:Y(v), y2:Y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width':1}));
+    const t = svgEl('text', {x:m.l-8, y:Y(v)+4, 'text-anchor':'end', class:'tick'}); t.textContent = compact(v, ind.unit); svg.append(t);
+  }
+  // x ticks: ~6 labels
+  const every = Math.max(1, Math.ceil(xs.length / Math.max(2, Math.floor((W-m.l-m.r)/90))));
+  xs.forEach((x,i) => { if (i % every) return; const t = svgEl('text', {x:X(i), y:H-8, 'text-anchor':'middle', class:'tick'});
+    t.textContent = state.axis === 'rel' ? 'Month ' + x : MON[+x.slice(5,7)-1] + (x.slice(5,7) === '01' || i === 0 ? ' ' + x.slice(2,4) : ''); svg.append(t); });
+  // lines: break where a month is missing
+  const labels = [];
+  series.forEach(s => {
+    let d = '', prev = null;
+    s.pts.forEach(p => { const i = xi.get(p.x); if (i == null) return; d += (prev != null && i === prev + 1 ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(p.v).toFixed(1); prev = i; });
+    svg.append(svgEl('path', {d, fill:'none', stroke:s.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+    // isolated points get a dot so a single month is visible
+    s.pts.forEach((p, k) => { const i = xi.get(p.x); const lone = !s.pts.some((q, j) => j !== k && Math.abs(xi.get(q.x) - i) === 1);
+      if (lone) svg.append(svgEl('circle', {cx:X(i), cy:Y(p.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2})); });
+    const lp = s.pts[s.pts.length-1]; const li = xi.get(lp.x);
+    svg.append(svgEl('circle', {cx:X(li), cy:Y(lp.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2}));
+    labels.push({y:Y(lp.v), x:X(li), text:(series.length > 1 ? s.name + ' ' : '') + compact(lp.v, ind.unit)});
+  });
+  // end labels, nudged apart only if close; text in text colour
+  labels.sort((a,b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 14) labels[i].y = labels[i-1].y + 14;
+  labels.forEach(l => { const t = svgEl('text', {x:l.x + 8, y:l.y + 4, class:'tick', fill:'var(--text-primary)'}); t.style.fill = 'var(--text-primary)'; t.textContent = l.text; svg.append(t); });
+  // crosshair + tooltip
+  const cross = svgEl('line', {y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, visibility:'hidden'}); svg.append(cross);
+  const hit = svgEl('rect', {x:m.l, y:m.t, width:W-m.l-m.r, height:H-m.t-m.b, fill:'transparent', tabindex:0}); svg.append(hit);
+  const tip = $('tip');
+  const show = i => {
+    const x = xs[i]; cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+    tip.replaceChildren(el('div', {class:'m'}, state.axis === 'rel' ? 'Month ' + x + ' in CII' : mLabel(x)));
+    series.forEach(s => { const p = s.pts.find(q => q.x === x); const r = el('div', {class:'r'}); const k = el('span'); const ln = el('i'); ln.style.background = s.color;
+      k.append(ln, document.createTextNode(' ' + s.name + (state.axis === 'rel' && p ? ' (' + mLabel(p.m) + ')' : ''))); r.append(el('b', {}, p ? fmt(p.v, ind.unit) : '–'), k); tip.append(r); });
+    tip.style.display = 'block';
+    const sx = X(i) / W * svg.clientWidth; tip.style.left = Math.min(sx + 12, svg.clientWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = '10px';
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+  let cur = xs.length - 1;
+  hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * W / r.width;
+    cur = Math.max(0, Math.min(xs.length-1, Math.round((px - m.l) / ((W-m.l-m.r)/Math.max(1, xs.length-1))))); show(cur); });
+  hit.addEventListener('pointerleave', hide); hit.addEventListener('blur', hide);
+  hit.addEventListener('focus', () => show(cur));
+  hit.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cur = Math.max(0, cur-1); else if (e.key === 'ArrowRight') cur = Math.min(xs.length-1, cur+1); else return; e.preventDefault(); show(cur); });
+  renderTable(series, ind, xs);
+}
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function renderTable(series, ind, xs){
+  const box = $('trendTable'); box.replaceChildren();
+  if (!series.length) return;
+  const t = el('table'), hr = el('tr');
+  hr.append(el('th', {}, state.axis === 'rel' ? 'Month in CII' : 'Month'), ...series.map(s => el('th', {}, s.name)));
+  t.append(hr);
+  xs.slice().reverse().forEach(x => { if (!series.some(s => s.pts.some(p => p.x === x))) return;
+    const tr = el('tr'); tr.append(el('td', {}, state.axis === 'rel' ? String(x) : mLabel(x)));
+    series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, ind.unit) : '–')); }); t.append(tr); });
+  box.append(t);
+}
+
+/* --------------------------------------------------------------- health */
+function renderHealth(){
+  const [, hi] = monthBounds();
+  const gap = +state.cmp;
+  const gs = state.group !== 'all' ? [[state.group]] : groupsInScope().filter(([,c]) => INCLUDE_TEST || c !== 20);
+  const t = el('table'), hr = el('tr');
+  hr.append(el('th', {}, 'Group'), el('th', {}, 'Latest month'), ...HEALTH.map(k => el('th', {}, IND.find(i => i.k === k).label)));
+  t.append(hr);
+  gs.forEach(([g]) => {
+    const rs = ROWS.filter(r => r.group_name === g && r.month <= hi);
+    if (!rs.length) return;
+    const last = rs[rs.length-1].month, prevM = mAdd(last, -gap);
+    const tr = el('tr'); tr.append(el('td', {}, g), el('td', {}, mLabel(last)));
+    HEALTH.forEach(k => {
+      const ind = IND.find(i => i.k === k);
+      const now = combine(rs.filter(r => r.month === last), ind), before = combine(rs.filter(r => r.month === prevM), ind);
+      const td = el('td'); const sp = el('span', {class:'st'});
+      if (now == null){ sp.classList.add('n'); sp.textContent = '–'; }
+      else if (before == null || before === 0){ sp.classList.add('n'); sp.textContent = fmt(now, ind.unit) + ' –'; sp.title = 'No figure to compare with'; }
+      else {
+        const pct = 100*(now - before)/Math.abs(before);
+        const dir = Math.abs(pct) <= 5 ? 'f' : pct > 0 ? 'up' : 'dn';
+        const good = dir === 'f' ? 'f' : (dir === 'up') === (ind.good === 'up') ? 'g' : 'd';
+        sp.classList.add(good);
+        sp.textContent = fmt(now, ind.unit) + ' ' + (dir === 'f' ? '●' : dir === 'up' ? '▲' : '▼');
+        sp.title = `${Math.round(pct)}% vs ${mLabel(prevM)} (${fmt(before, ind.unit)})`;
+        sp.setAttribute('aria-label', `${fmt(now, ind.unit)}, ${dir === 'f' ? 'about the same as' : dir === 'up' ? 'up ' + Math.round(pct) + '% from' : 'down ' + Math.round(-pct) + '% from'} ${mLabel(prevM)}`);
+      }
+      td.append(sp); tr.append(td);
+    });
+    t.append(tr);
+  });
+  $('health').replaceChildren(t);
+  $('healthSub').textContent = `Each group's latest month${state.range !== 'all' ? ' in the time range' : ''}, compared with ${gap === 1 ? 'the month before' : gap === 3 ? 'three months before' : 'the same month a year before'}. Hover a cell for the change.`;
+}
+
+/* ---------------------------------------------------------------- page */
+function renderAll(){
+  buildFilters(); renderTiles(); renderChart(); renderHealth();
+  const live = ROWS.filter(r => r.source === 'journals');
+  const b = $('banner');
+  const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
+  b.hidden = false;
+  b.textContent = liveError ? `Showing the 2023-2025 report figures only. New journals could not be loaded (${liveError}).`
+    : live.length ? `Figures to ${lastReport ? mLabel(lastReport) : ''} come from the group reports; later months come from the monthly journals.`
+    : `Showing figures from the 2023-2025 group reports (to ${mLabel(lastReport)}). New monthly journals will appear here as they come in.`;
+  $('sources').textContent = 'Sources: CII Family Journal Reports, June 2023 to August 2025 (May to August 2025 read from report charts, so some indicators are missing for those months), and monthly family journals from the CII reporting form. Money is in Malawi kwacha. Group figures only; any group-month with fewer than 5 journals shows the count but no averages.';
+}
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'fCohort'){ state.cohort = e.target.value; state.group = 'all'; }
+  else if (id === 'fGroup') state.group = e.target.value;
+  else if (id === 'fFrom') state.from = e.target.value;
+  else if (id === 'fTo') state.to = e.target.value;
+  else if (id === 'fInd') state.ind = e.target.value;
+  else return;
+  renderAll();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.r){ state.range = b.dataset.r; renderAll(); }
+  else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
+  else if (b.dataset.c){ state.cmp = b.dataset.c; renderAll(); }
+  else if (b.id === 'toggleTable'){ state.table = !state.table; $('trendTable').hidden = !state.table; b.textContent = state.table ? 'Hide the table' : 'Show the numbers as a table'; }
+});
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderChart, 150); });
+load().then(renderAll);
+</script>
+</body>
+</html>
