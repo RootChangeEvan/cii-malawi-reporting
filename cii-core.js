@@ -19,6 +19,7 @@ const IND = [
   {k:'pct_saving', label:'Families saving', unit:'%', kind:'share', num:'families_saving', good:'up'},
   {k:'pct_debt', label:'Families with debt', unit:'%', kind:'share', num:'families_with_debt', good:'down'},
   {k:'avg_debt', label:'Average debt (families with debt)', unit:'MWK', kind:'debtmean', good:'down'},
+  {k:'biz_people', label:'Business owners per 100 families', unit:'per100', kind:'rate', nums:['ppl_informal_bus','ppl_formal_bus'], good:'up'},
   {k:'income_satisfaction', label:'Income satisfaction', unit:'0-10', kind:'mean', good:'up'},
   {k:'sat_quality_time', label:'Family time satisfaction', unit:'0-10', kind:'mean', good:'up'},
   {k:'sat_health', label:'Family health', unit:'0-10', kind:'mean', good:'up'},
@@ -54,6 +55,7 @@ function fmt(v, unit){
   if (v == null || isNaN(v)) return '–';
   if (unit === 'MWK') return MONEY.mode === 'usd' ? '$' + Math.round(v).toLocaleString('en') : 'MK ' + Math.round(v).toLocaleString('en');
   if (unit === '%') return Math.round(v) + '%';
+  if (unit === 'per100') return String(Math.round(v));
   if (unit === '0-10') return v.toFixed(1);
   return (Math.round(v*10)/10).toLocaleString('en');
 }
@@ -64,7 +66,7 @@ function compact(v, unit){
   return String(Math.round(v*10)/10);
 }
 function unitName(unit){
-  if (unit !== 'MWK') return unit === '%' ? 'share of families' : unit === '0-10' ? 'score out of 10' : unit;
+  if (unit !== 'MWK') return unit === 'per100' ? 'people running a business, per 100 families' : unit === '%' ? 'share of families' : unit === '0-10' ? 'score out of 10' : unit;
   return MONEY.mode === 'usd' ? 'US dollars' : MONEY.mode === 'real' ? `kwacha, in ${mLabel(MONEY.base)} prices` : 'kwacha, as reported';
 }
 function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
@@ -122,12 +124,13 @@ function combine(rows, ind){
   let num = 0, den = 0;
   const f = r => ind.unit === 'MWK' ? moneyFactor(r.month) : 1;
   for (const r of rows){
+    if (ind.kind === 'rate'){ if (ind.nums.every(n => r[n] == null) || !r.families) continue; num += ind.nums.reduce((t,n) => t + (r[n]||0), 0); den += r.families; continue; }
     if (ind.kind === 'share'){ if (r[ind.num] == null || !r.families) continue; num += r[ind.num]; den += r.families; }
     else if (ind.kind === 'debtmean'){ const w = r.families_with_debt; if (r[ind.k] == null || !w) continue; num += r[ind.k]*f(r)*w; den += w; }
     else { const w = r.families; if (r[ind.k] == null || !w) continue; num += r[ind.k]*f(r)*w; den += w; }
   }
   if (!den) return null;
-  return ind.kind === 'share' ? 100*num/den : num/den;
+  return ind.kind === 'share' || ind.kind === 'rate' ? 100*num/den : num/den;
 }
 const cohortName = c => c === 20 ? 'Test group' : 'Cohort ' + c;
 const cohorts = () => [...new Set(ROWS.map(r => r.cohort))].sort((a,b) => a-b);
@@ -154,12 +157,13 @@ const monthsText = ms => !ms.length ? '' : ms.length === 1 ? mLabel(ms[0]) : `${
 function describeChange(ind, before, now, opts={}){
   if (before == null || now == null || before === 0) return {cls:'n', text: opts.none || 'No comparison'};
   const diff = now - before, pct = 100*diff/Math.abs(before);
-  const flat = ind.unit === '%' ? Math.abs(diff) < 3 : ind.unit === '0-10' ? Math.abs(diff) < 0.3 : Math.abs(pct) <= (opts.flatPct ?? 5);
+  const flat = ind.unit === '%' || ind.unit === 'per100' ? Math.abs(diff) < 3 : ind.unit === '0-10' ? Math.abs(diff) < 0.3 : Math.abs(pct) <= (opts.flatPct ?? 5);
   const good = ind.good == null || flat ? 'f' : (diff > 0) === (ind.good === 'up') ? 'g' : 'd';
   const word = diff > 0 ? 'up' : 'down';
   let size;
   if (opts.fromTo) size = `${word} from ${fmt(before, ind.unit)}${ind.unit === '%' ? ' of families' : ''}`;
   else if (ind.unit === '%') size = `${word} from ${Math.round(before)}%`;
+  else if (ind.unit === 'per100') size = `${word} from ${Math.round(before)}`;
   else if (ind.unit === '0-10') size = `${word} from ${before.toFixed(1)}`;
   else if (opts.times && now/before >= 1.95) size = `${(now/before).toFixed(1)} times as much`;
   else size = `${word} ${Math.abs(Math.round(pct))}%`;

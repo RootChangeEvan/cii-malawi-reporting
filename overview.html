@@ -36,7 +36,10 @@ main{max-width:980px}
   <div class="since" id="cards"></div>
 
   <section class="card">
-    <h2>Average monthly income since joining</h2>
+    <h2 id="chartTitle">Average monthly income since joining</h2>
+    <div class="filters" style="margin:8px 0">
+      <label>Show<span class="seg" id="fShow"><button data-show="income">Income</button><button data-show="savings">Savings</button><button data-show="debt">Debt</button><button data-show="business">Business</button></span></label>
+    </div>
     <p class="sub" id="chartSub"></p>
     <div class="legend" id="legend"></div>
     <div class="chart-wrap" id="chartWrap"></div>
@@ -60,6 +63,13 @@ const usdOf = v => v / priceFor(MONEY.base).mwk_per_usd;
 const usd = v => '$' + Math.round(usdOf(v)).toLocaleString('en');
 const inPrices = () => MONEY.mode === 'real' ? `in ${mLabel(MONEY.base)} prices` : MONEY.mode === 'usd' ? 'in US dollars at the rate of each month' : 'in kwacha as reported';
 const COHORT = c => r => r.cohort === c;
+const SHOW = {
+  income:  {k:'avg_income', title:'Average monthly income since joining', sub: () => `Average income per family, ${MONEY.mode === 'usd' ? 'in US dollars a month' : 'kwacha a month'}, ${inPrices()}.`},
+  savings: {k:'avg_savings', title:'Average monthly savings since joining', sub: () => `Average amount each family saved in the month, ${inPrices()}.`},
+  debt:    {k:'avg_debt', title:'Average debt since joining', sub: () => `Average amount owed by families that have debt, ${inPrices()}. Borrowing is not always a bad sign: it can pay for a business or school fees.`},
+  business:{k:'biz_people', title:'Business owners since joining', sub: () => `People in CII families who earn from their own business, small or registered, for every 100 families. This counts people running a business, not the number or size of businesses. The group reports recorded it until Apr 2025, so the families who joined in Jun 2025 have no figures yet; new journals will continue it.`},
+};
+let show = 'income';
 
 function render(){
   const cs = cohorts().filter(c => c !== 20);
@@ -89,8 +99,12 @@ function render(){
     const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(`Joined ${mLabel(firstOf(c))}`));
     card.append(h, el('div', {class:'meta'}, `${s.families} families in ${groupsOf(c).length} groups · ${m} months of journals`));
     const dl = el('dl');
-    [['avg_income','Monthly income'],['avg_savings','Monthly savings'],['pct_debt','Families with debt']].forEach(([k, lab]) => {
-      const ind = indOf(k), x = sinceJoining(COHORT(c), ind);
+    [['avg_income','Monthly income'],['avg_savings','Monthly savings'],['pct_debt','Families with debt'],['biz_people','Business owners per 100 families']].forEach(([k, lab]) => {
+      const ind = indOf(k);
+      // business was only recorded to Apr 2025: compare with the last month that has it
+      const x = k === 'biz_people' ? sinceJoining(r => COHORT(c)(r) && (r.ppl_informal_bus != null || r.ppl_formal_bus != null), ind) : sinceJoining(COHORT(c), ind);
+      if (k === 'biz_people' && x.now == null){ dl.append(el('dt', {}, lab), el('dd', {class:'n-t', style:'font-size:12px'}, 'Not recorded yet')); return; }
+      if (k === 'biz_people') lab += ` (to ${monthsText(x.lastMonths)})`;
       // public page: no verdict on debt (borrowing can be for a business), or for families too new to judge
       const neutral = k === 'pct_debt' || m < 6;
       const ch = describeChange(neutral ? {...ind, good:null} : ind, x.then, x.now, {times:true, none:'No earlier figure'});
@@ -104,20 +118,23 @@ function render(){
   $('cardsSub').textContent = `Each group's first month compared with its latest month. Money is ${inPrices()}` + (MONEY.mode === 'real' ? ", so rising prices don't make families look better off than they are." : '.');
 
   // chart: income by months since joining
+  const cind = indOf(SHOW[show].k);
+  document.querySelectorAll('#fShow button').forEach(b => b.classList.toggle('on', b.dataset.show === show));
+  $('chartTitle').textContent = SHOW[show].title;
   const series = cs.map((c, si) => {
     const rs = ROWS.filter(COHORT(c)), start = rs[0].month;
     const ms = [...new Set(rs.map(r => r.month))];
-    return {name:`Joined ${mLabel(start)}`, color:COLORS[si % 4], pts: ms.map(m => ({m, x: mDiff(start, m) + 1, v: combine(rs.filter(r => r.month === m), inc)})).filter(p => p.v != null)};
-  });
+    return {name:`Joined ${mLabel(start)}`, color:COLORS[si % 4], pts: ms.map(m => ({m, x: mDiff(start, m) + 1, v: combine(rs.filter(r => r.month === m), cind)})).filter(p => p.v != null)};
+  }).filter(s => s.pts.length);
   const xs = Array.from({length: Math.max(...series.flatMap(s => s.pts.map(p => p.x)))}, (_,i) => i+1);
-  const {top, step} = scaleFor(series.flatMap(s => s.pts.map(p => p.v)), inc);
+  const {top, step} = scaleFor(series.flatMap(s => s.pts.map(p => p.v)), cind);
   const lg = $('legend'); lg.replaceChildren(...series.map(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); return sp; }));
   const wrap = $('chartWrap'); wrap.replaceChildren(); const panel = el('div', {class:'panel'}); wrap.append(panel);
   const W = wrap.clientWidth || 800;
-  drawPlot(panel, series, {xs, top, step, ind:inc, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true});
-  $('chartSub').textContent = `${MONEY.mode === 'usd' ? 'US dollars' : 'Kwacha'} a month, ${inPrices()}. Each line starts in the month those families joined, so you can compare them at the same stage.`;
+  drawPlot(panel, series, {xs, top, step, ind:cind, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true});
+  $('chartSub').textContent = SHOW[show].sub() + ' Each line starts in the month those families joined, so you can compare them at the same stage.';
   const t = el('table'), hr = el('tr'); hr.append(el('th', {}, 'Month in CII'), ...series.map(s => el('th', {}, s.name))); t.append(hr);
-  xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, 'MWK') : '–')); }); t.append(tr); });
+  xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, cind.unit) : '–')); }); t.append(tr); });
   $('tableBox').replaceChildren(t);
 
   const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
@@ -131,7 +148,7 @@ function render(){
   ].map(x => { const [b, ...rest] = x.split('. '); const p = el('p'); p.append(el('b', {}, b + '. '), document.createTextNode(rest.join('. '))); return p; }),
   (() => { const p = el('p'); const a = el('a', {href:'dashboard.html'}, 'Analysis page'); p.append(document.createTextNode('For every indicator, group and month, see the '), a, document.createTextNode('.')); return p; })());
 }
-document.addEventListener('click', e => { if (e.target.id === 'toggleTable'){ const box = $('tableBox'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
+document.addEventListener('click', e => { const sb = e.target.closest('button[data-show]'); if (sb){ show = sb.dataset.show; render(); return; } if (e.target.id === 'toggleTable'){ const box = $('tableBox'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 load().then(() => { moneyBar(() => render()); render(); });
 </script>

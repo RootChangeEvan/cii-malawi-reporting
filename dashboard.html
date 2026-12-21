@@ -333,7 +333,7 @@ function downloadCsv(){
   const [lo, hi] = monthBounds();
   const rs = scopeRows().filter(r => r.month >= lo && r.month <= hi);
   const money = IND.filter(i => i.unit === 'MWK').map(i => i.k);
-  const fields = ['cohort','group_name','month','source','families','families_saving','families_with_debt', ...IND.filter(i => i.kind !== 'share').map(i => i.k)];
+  const fields = ['cohort','group_name','month','source','families','families_saving','families_with_debt', ...IND.filter(i => i.kind !== 'share' && i.kind !== 'rate').map(i => i.k), 'ppl_informal_bus', 'ppl_formal_bus'];
   const head = [...fields, 'cpi_dec2021_100', 'mwk_per_usd', ...money.map(k => k + `_in_${MONEY.base}_prices`)];
   const esc = v => v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   const lines = [head.join(',')];
