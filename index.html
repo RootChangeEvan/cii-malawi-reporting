@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f4a">
+<title>CII Family Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--g:#1f5f4a;--g2:#e7f1ec;--ink:#1d2421;--mute:#5d6863;--line:#d5dcd8;--bad:#b3261e;--warn:#8a5a00;--bg:#f6f8f7}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:600}
+.lang{display:flex;border:1px solid #fff8;border-radius:8px;overflow:hidden}
+.lang button{background:none;border:0;color:#fff;padding:6px 10px;font:inherit;font-size:14px}
+.lang button.on{background:#fff;color:var(--g);font-weight:600}
+.net{font-size:12px;padding:3px 8px;border-radius:10px;background:#ffffff26;white-space:nowrap}
+.bar{height:5px;background:#cfe0d8}.bar i{display:block;height:100%;background:#3c9a78;transition:width .2s}
+main{max-width:560px;margin:0 auto;padding:14px 14px 110px}
+h2{font-size:20px;margin:6px 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+.q>label,.q>.lbl{display:block;font-weight:600;margin-bottom:8px}
+.req::after{content:" *";color:var(--bad)}
+.help{color:var(--mute);font-size:13px;margin:-4px 0 8px}
+input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #b9c4bf;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #3c9a78;border-color:transparent}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex:1 1 auto;min-width:72px;padding:11px 10px;border:1px solid #b9c4bf;border-radius:10px;background:#fff;font:inherit;text-align:center;color:var(--ink)}
+.opt.on{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.score{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.score .opt{min-width:0;padding:10px 0;font-size:15px}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:#fff}
+.card h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+.link{background:none;border:0;color:var(--g);font:inherit;font-weight:600;padding:8px 0;text-decoration:underline}
+.del{background:none;border:0;color:var(--bad);font:inherit;font-size:14px}
+.err{color:var(--bad);font-size:14px;margin-top:6px}
+.q.bad{border-color:var(--bad)}
+.tot{background:var(--g2);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+nav button{flex:1;max-width:270px;padding:14px;border-radius:12px;font:inherit;font-weight:600;border:1px solid var(--g)}
+.pri{background:var(--g);color:#fff}.sec{background:#fff;color:var(--g)}
+.fam{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 8px;width:100%;font:inherit;text-align:left;color:var(--ink)}
+.tag{font-size:12px;padding:3px 8px;border-radius:10px;background:#eee;color:#333;white-space:nowrap}
+.tag.sent{background:#d7efe2;color:#145236}.tag.wait{background:#fff0c9;color:var(--warn)}.tag.draft{background:#e3ecfb;color:#1d4a8a}
+.notice{border-radius:12px;padding:12px;margin:0 0 12px;background:#fff8e1;border:1px solid #f0d58a;font-size:14px}
+.ok{background:#e7f5ee;border-color:#9fd3b8}
+.big{font-size:44px;text-align:center;margin:20px 0 6px}
+.center{text-align:center}
+.mic{font-size:13px;color:var(--mute);margin-top:4px}
+.demo{background:#fdecea;color:#7a1c14;font-size:13px;text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">CII Family Journal</h1>
+  <span class="net" id="net"></span>
+  <div class="lang"><button data-l="en">EN</button><button data-l="ny">NY</button></div>
+</header>
+<div id="demo" class="demo" hidden></div>
+<div class="bar"><i id="prog" style="width:0"></i></div>
+<main id="app"></main>
+<nav id="nav" hidden><button class="sec" id="back"></button><button class="pri" id="next"></button></nav>
+
+<script>
+/* =====================================================================
+   CONFIG - fill in after the Supabase project is shared.
+   The publishable key is safe in the page: the database only lets it call
+   functions that check a family or coordinator token.
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: 'https://uocukefbdkutcgksanwz.supabase.co',  // cii-malawi (Frankfurt)
+  SUPABASE_KEY: 'sb_publishable_vNXUhS20HtU0TAQTI0Mu_A_eVjZYfCN',
+};
+const DEMO = !CONFIG.SUPABASE_URL;
+
+/* =====================================================================
+   TEXT. Chichewa is a DRAFT and must be checked by a native speaker on the
+   CII team before launch. Each entry: [English, Chichewa].
+   ===================================================================== */
+const T = {
+  title:['CII Family Journal','Zolemba za Banja za CII'],
+  online:['Online','Pa intaneti'], offline:['No signal','Palibe netiweki'],
+  next:['Next','Pitirizani'], back:['Back','Bwererani'], submit:['Send journal','Tumizani'],
+  yes:['Yes','Inde'], no:['No','Ayi'],
+  required:['Please answer this question.','Chonde yankhani funso ili.'],
+  badnum:['Enter a number, 0 or more.','Lembani nambala, 0 kapena kupitirira.'],
+  why:['Why did you give that score? (optional)','Chifukwa chiyani mwapereka nambala imeneyi? (mwakufuna)'],
+  mic:['Tip: tap the microphone on your keyboard to speak your answer.','Langizo: dinani maikolofoni pa kiyibodi kuti muyankhe ndi mawu.'],
+  s0:['0 = not at all','0 = ayi konse'], s10:['10 = very','10 = kwambiri'],
+  mk:['MK','MK'],
+  // link / roster
+  nolink:['Open this form from the link you were sent on WhatsApp.','Tsegulani fomuyi kuchokera pa linki imene munatumiziridwa pa WhatsApp.'],
+  badlink:['This link is not working. Ask your CII coordinator for a new one.','Linki iyi sikugwira ntchito. Funsani wogwirizanitsa wa CII kuti akupatseni ina.'],
+  firstOpen:['Open this link once with signal so the form can be saved on your phone.','Tsegulani linki iyi kamodzi muli ndi netiweki kuti fomu isungidwe pa foni yanu.'],
+  yourFamilies:['Your families','Mabanja anu'],
+  famHelp:['Tap a family to fill in or continue their journal for the month below.','Dinani banja kuti mulembe kapena kupitiriza zolemba zawo za mwezi uli pansipa.'],
+  st_sent:['Sent','Zatumizidwa'], st_wait:['Waiting for signal','Zikudikira netiweki'], st_draft:['Started','Zayambika'], st_none:['Not started','Sizinayambike'],
+  coordinatorFor:['Coordinator','Wogwirizanitsa'],
+  // start
+  start:['Journal details','Zambiri za zolemba'],
+  startSub:['Which month is this journal for?','Kodi zolembazi ndi za mwezi uti?'],
+  month:['Month','Mwezi'], family:['Family','Banja'], group:['Group','Gulu'],
+  whoFills:['Who is filling in this form?','Ndani akulemba fomu iyi?'],
+  who_family:['A family member','Wa m\'banja'], who_coordinator:['CII coordinator','Wogwirizanitsa wa CII'],
+  already:['A journal for this family and month was already sent. Sending again will replace it.','Zolemba za banja ili za mwezi uwu zinatumizidwa kale. Mukatumizanso, zidzalowa m\'malo mwa zakale.'],
+  // members
+  members:['People in the household','Anthu a m\'banja'],
+  membersSub:['Everyone who lives in the house and shares income and expenses, including children and people without income.','Aliyense amene amakhala m\'nyumba ndi kugawana ndalama ndi zosowa, kuphatikizapo ana ndi omwe sapeza ndalama.'],
+  prefilled:['Filled in from last month. Change anything that is different.','Zalembedwa kuchokera mwezi watha. Sinthani chilichonse chimene chasintha.'],
+  member:['Person','Munthu'], addMember:['+ Add a person','+ Onjezani munthu'], remove:['Remove','Chotsani'],
+  relation:['Relation to main contact','Ubale ndi wamkulu wa banja'],
+  rel_main_contact:['Main contact','Wamkulu wa banja'], rel_spouse:['Husband or wife','Mwamuna kapena mkazi'], rel_child:['Child','Mwana'],
+  rel_grandchild:['Grandchild','Mdzukulu'], rel_parent:['Parent','Kholo'], rel_sibling:['Brother or sister','M\'bale kapena mlongo'],
+  rel_other_relative:['Other relative','Wachibale wina'], rel_other:['Not related','Si wachibale'],
+  sex:['Sex','Mwamuna kapena mkazi'], female:['Female','Wamkazi'], male:['Male','Wamwamuna'],
+  age:['Age (years)','Zaka'],
+  education:['Education','Maphunziro'],
+  ed_under_school_age:['Too young for school','Sanafike zaka zopita kusukulu'], ed_none:['No schooling','Sanaphunzire'],
+  ed_nursery:['Nursery','Sukulu ya mkaka'], ed_primary:['Primary','Pulayimale'], ed_secondary:['Secondary','Sekondale'], ed_technical:['Technical college','Koleji ya ukadaulo'],
+  incomeThisMonth:['Income this month (MK). Leave 0 if none.','Ndalama zimene wapeza mwezi uno (MK). Lembani 0 ngati palibe.'],
+  inc_formal_emp:['Formal job','Ntchito yovomerezeka'], inc_informal_emp:['Casual work (ganyu)','Ganyu'],
+  inc_formal_bus:['Registered business','Bizinesi yolembetsedwa'], inc_informal_bus:['Small business','Bizinesi yaying\'ono'],
+  totals:['Household','Banja'], people:['people','anthu'], totalIncome:['total income','ndalama zonse'],
+  // business
+  business:['Family businesses','Mabizinesi a banja'],
+  hasBusiness:['Does anyone in the family run a business, small business or trade?','Kodi wina m\'banja amachita bizinesi kapena malonda?'],
+  bizN:['Business','Bizinesi'], addBiz:['+ Add a business','+ Onjezani bizinesi'],
+  bizWhat:['What is the business?','Kodi bizinesiyo ndi yotani?'], bizIncome:['Income this month (MK)','Ndalama za mwezi uno (MK)'],
+  bizEmp:['Number of workers','Chiwerengero cha antchito'], bizSat:['How satisfied is the family with this business?','Banja likukhutira bwanji ndi bizinesi iyi?'],
+  // income satisfaction
+  incomeSat:['Income','Ndalama'],
+  incomeSatQ:['How satisfied is your family with its monthly income?','Kodi banja lanu likukhutira bwanji ndi ndalama zimene limapeza pamwezi?'],
+  // savings
+  savings:['Savings','Kusunga ndalama'],
+  savesQ:['Did your family save money this month?','Kodi banja lanu lasunga ndalama mwezi uno?'],
+  savedQ:['How much did your family save this month? (MK)','Mwasunga ndalama zingati mwezi uno? (MK)'],
+  howSave:['How do you save? Tick all that apply.','Mumasunga bwanji? Sankhani zonse zoyenera.'],
+  save_bank:['Bank','Banki'], save_coop:['SACCO or cooperative','SACCO kapena kopareshoni'], save_group:['Savings group (bank khonde)','Gulu losunga ndalama (bank khonde)'], save_home:['At home','Kunyumba'],
+  sgPay:['Savings group: how much do you pay each month? (MK)','Gulu losunga: mumalipira zingati pamwezi? (MK)'],
+  sgMonths:['For how many months have you been paying?','Mwakhala mukulipira kwa miyezi ingati?'],
+  sgPayout:['Payout received this month (MK). 0 if none.','Ndalama zimene mwalandira mwezi uno (MK). 0 ngati palibe.'],
+  sgUse:['What will you use the payout for?','Mudzagwiritsa ntchito ndalamazo pa chiyani?'],
+  // debt
+  debt:['Debt','Ngongole'],
+  debtQ:['Does anyone in the household have debt, including for a business?','Kodi wina m\'banja ali ndi ngongole, kuphatikizapo ya bizinesi?'],
+  debtAmt:['Total of all debt this month (MK)','Ngongole yonse ndi ndalama zingati mwezi uno? (MK)'],
+  debtTypes:['Who is the debt owed to? Tick all that apply.','Ngongoleyo ndi ya ndani? Sankhani zonse zoyenera.'],
+  dt_vsl:['Village savings and loans','Bank khonde (VSL)'], dt_mortgage:['Home loan','Ngongole ya nyumba'], dt_moneylender:['Moneylender (katapira)','Katapira'],
+  dt_bank:['Bank','Banki'], dt_microfinance:['Microfinance','Mabungwe obwereketsa ndalama'], dt_school:['School fees debt','Ngongole ya sukulu'],
+  dt_family_friends:['Family or friends','Abale kapena anzanu'], dt_other:['Other','Zina'],
+  debtOther:['Other: who to?','Zina: kwa ndani?'],
+  // housing
+  housing:['Housing','Nyumba'],
+  tenureQ:['The house where you live is:','Nyumba imene mukukhalamo ndi:'],
+  ten_owned:['Our own','Yathu'], ten_rented:['Rented','Ya lendi'], ten_rent_free:['Free, but not ours','Yaulere koma si yathu'], ten_other:['Other','Zina'],
+  tenureOther:['Describe','Fotokozani'],
+  housePay:['Monthly payment for the house, if any (MK)','Ndalama zimene mumalipira pamwezi pa nyumba, ngati zilipo (MK)'],
+  housingSat:['How satisfied is your family with your housing?','Banja lanu likukhutira bwanji ndi nyumba yanu?'],
+  // wellbeing
+  wellbeing:['Health, school and family time','Thanzi, sukulu ndi nthawi ya banja'],
+  healthQ:['How would you rate your family\'s health this month?','Thanzi la banja lanu mwezi uno lili bwanji?'],
+  schoolQ:['How satisfied are you with the school(s) your children attend?','Mukukhutira bwanji ndi sukulu imene ana anu amapita?'],
+  gradesQ:['How are your children\'s grades at school?','Ana anu amakhoza bwanji m\'kalasi?'],
+  passQ:['How is your children\'s passing rate this term?','Ana anu akhoza bwanji mayeso a term ino?'],
+  noKids:['Skip the school questions if no children are in school.','Dumphani mafunso a sukulu ngati palibe mwana wa sukulu.'],
+  timeQ:['How satisfied are you with the quality time your family spends together?','Mukukhutira bwanji ndi nthawi imene banja lanu limacheza limodzi?'],
+  // support
+  supRec:['Help your family received','Thandizo limene banja lanu lalandira'],
+  supRecSub:['Tick who helped your family reach its goals this month.','Sankhani amene athandiza banja lanu kukwaniritsa zolinga mwezi uno.'],
+  supGiv:['Help your family gave','Thandizo limene banja lanu lapereka'],
+  supGivSub:['Tick who your family helped or advised this month.','Sankhani amene banja lanu lathandiza kapena kulangiza mwezi uno.'],
+  src_family:['Family outside the household','Abale akunja kwa nyumba'], src_cii_group:['CII family group','Gulu la mabanja la CII'],
+  src_friends:['Friends or neighbours','Anzanu kapena anansi'], src_faith:['Church or mosque','Mpingo kapena mzikiti'],
+  src_ngo:['NGOs or CBOs','Mabungwe (NGO kapena CBO)'], src_government:['Government representative','Woimira boma'], src_school_committee:['School committee','Komiti ya sukulu'],
+  freq:['How often?','Kangati?'], fr_once:['Once','Kamodzi'], fr_few:['2-3 times','Kawiri kapena katatu'], fr_weekly:['Every week','Sabata iliyonse'], fr_daily:['Most days','Pafupifupi tsiku lililonse'],
+  kind:['What kind?','Thandizo lotani?'], k_in_kind:['Goods or advice','Katundu kapena malangizo'], k_cash:['Money','Ndalama'], k_both:['Both','Zonse ziwiri'],
+  amount:['Amount (MK)','Ndalama zingati (MK)'],
+  importance:['How important was this help for your goals?','Thandizoli linali lofunika bwanji pa zolinga zanu?'],
+  supNoteR:['Why is this help important? (optional)','Chifukwa chiyani thandizoli ndi lofunika? (mwakufuna)'],
+  supNoteG:['What help did you give, and how did it help? (optional)','Munapereka thandizo lotani, ndipo linathandiza bwanji? (mwakufuna)'],
+  // goals
+  goals:['Family goals','Zolinga za banja'],
+  goalsSub:['Write your goals. Last month\'s goals are filled in; keep, change or remove them.','Lembani zolinga zanu. Zolinga za mwezi watha zalembedwa; zisungeni, zisintheni kapena zichotseni.'],
+  shortG:['Short-term goals (1 to 3 months)','Zolinga za nthawi yochepa (miyezi 1 mpaka 3)'],
+  longG:['Long-term goals (a year or more)','Zolinga za nthawi yaitali (chaka chimodzi kapena kupitirira)'],
+  goal:['Goal','Cholinga'], action:['What did you do this month toward this goal?','Mwachita chiyani mwezi uno kuti mukwaniritse cholingachi?'],
+  addGoal:['+ Add a goal','+ Onjezani cholinga'],
+  // investment
+  invest:['CII cash investment','Ndalama za CII'],
+  investQ:['Did your family receive a CII cash investment this month?','Kodi banja lanu lalandira ndalama za CII mwezi uno?'],
+  investN:['Which payment was it?','Inali ndalama ya nambala yanji?'], first:['First','Yoyamba'], second:['Second','Yachiwiri'], third:['Third','Yachitatu'],
+  investUse:['How did you use it?','Munazigwiritsa ntchito bwanji?'],
+  // review / done
+  review:['Check and send','Onani ndi kutumiza'],
+  reviewSub:['Check the main answers. Tap Back to change anything.','Onani mayankho akuluakulu. Dinani Bwererani kuti musinthe.'],
+  savedPhone:['Saved on this phone. It will send by itself when there is signal. You can close the form.','Zasungidwa pa foni iyi. Zidzatumizidwa zokha pakakhala netiweki. Mukhoza kutseka fomu.'],
+  sentOk:['Sent. Thank you!','Zatumizidwa. Zikomo!'],
+  another:['Fill in another family','Lembani banja lina'], backList:['Back to my families','Bwererani ku mabanja anga'],
+  newMonth:['Start a new journal','Yambani zolemba zatsopano'],
+  outboxN:['journal(s) waiting for signal','zolemba zikudikira netiweki'],
+  sendNow:['Try sending now','Yesani kutumiza tsopano'],
+  demo:['Demo mode: not connected to the database. Journals are kept on this phone only.','Chiyeso: fomu siinalumikizidwe. Zolemba zikusungidwa pa foni iyi yokha.'],
+};
+const MONTHS = {en:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  ny:['Januwale','Febuluwale','Malichi','Epulo','Meyi','Juni','Julayi','Ogasiti','Seputembala','Okutobala','Novembala','Disembala']};
+
+/* ---------------------------------------------------------------- state */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('cii.'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ localStorage.setItem('cii.'+k, JSON.stringify(v)); }
+};
+let lang = LS.get('lang', 'ny');
+let token = new URLSearchParams(location.search).get('t') || LS.get('token', '');
+if (token) LS.set('token', token);
+let roster = LS.get('roster', null);           // [{cohort, group_name, family_code, link_type, coordinator}]
+let sentList = LS.get('sent', {});             // key family|month -> 'server' | iso time
+let drafts = LS.get('drafts', {});             // key -> journal object
+let outbox = LS.get('outbox', []);             // journal payloads waiting to send
+let prefillCache = LS.get('prefill', {});      // family_code -> last journal data
+let cur = null;                                // current journal (object in drafts)
+let step = -1;                                 // -1 = family list / home
+let errors = {};
+
+const t = k => (T[k] ? T[k][lang === 'ny' ? 1 : 0] : k);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = (fam, month) => fam + '|' + month;
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c=='x'?r:(r&3|8)).toString(16); }));
+const isCoord = () => roster && roster[0] && roster[0].link_type === 'coordinator';
+function monthLabel(m){ const [y, mo] = m.split('-'); return MONTHS[lang][+mo-1] + ' ' + y; }
+function recentMonths(){ const out = []; const d = new Date(); d.setDate(1);
+  for (let i = 0; i < 4; i++){ out.push(d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')); d.setMonth(d.getMonth()-1); } return out; }
+function defaultMonth(){ const d = new Date(); if (d.getDate() <= 20) d.setMonth(d.getMonth()-1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+let listMonth = LS.get('listMonth', defaultMonth());
+
+/* -------------------------------------------------------------- network */
+async function rpc(fn, body){
+  const r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method:'POST', headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer ' + CONFIG.SUPABASE_KEY},
+    body: JSON.stringify(body)});
+  if (!r.ok){ const e = new Error('HTTP ' + r.status); e.status = r.status; e.body = await r.text(); throw e; }
+  return r.json();
+}
+function demoRoster(){
+  const r = [];
+  [['Tadala',1],['Tithandizane',1]].forEach(([g, c]) => { for (let i = 1; i <= 4; i++) r.push({cohort:c, group_name:g, family_code:g.slice(0,3).toUpperCase()+'-0'+i, link_type:'coordinator', coordinator:'Demo coordinator'}); });
+  return r;
+}
+async function loadRoster(){
+  if (DEMO){ roster = demoRoster(); LS.set('roster', roster); return; }
+  if (!token) return;
+  try {
+    const r = await rpc('form_roster', {p_token: token});
+    roster = r.length ? r : [];
+    LS.set('roster', roster);
+    const sent = await rpc('journals_sent', {p_token: token});
+    sent.forEach(s => { sentList[key(s.family_code, s.period_month)] = 'server'; });
+    LS.set('sent', sentList);
+  } catch(e) { /* offline: keep the cached roster */ }
+}
+async function loadPrefill(fam){
+  if (DEMO || !navigator.onLine) return prefillCache[fam] || null;
+  try { const p = await rpc('journal_prefill', {p_family_code: fam, p_token: token});
+        prefillCache[fam] = p; LS.set('prefill', prefillCache); return p; }
+  catch(e){ return prefillCache[fam] || null; }
+}
+let flushing = false;
+async function flushOutbox(){
+  if (flushing || !outbox.length || !navigator.onLine) return;
+  flushing = true;
+  try {
+    for (const p of outbox.slice()){
+      try {
+        if (!DEMO) await rpc('submit_journal', {p});
+        else await new Promise(r => setTimeout(r, 600));
+        outbox = outbox.filter(x => x.id !== p.id); LS.set('outbox', outbox);
+        sentList[key(p.family_code, p.period_month)] = new Date().toISOString(); LS.set('sent', sentList);
+        delete drafts[key(p.family_code, p.period_month)]; LS.set('drafts', drafts);
+      } catch(e){
+        if (e.status && e.status >= 400 && e.status < 500){ p.error = e.body; LS.set('outbox', outbox); }  // rejected: keep, show
+        break;  // network trouble: try again later
+      }
+    }
+  } finally { flushing = false; renderNet(); if (step === -1 || step === 'done') render(); }
+}
+window.addEventListener('online', () => { renderNet(); flushOutbox(); loadRoster(); });
+window.addEventListener('offline', renderNet);
+setInterval(flushOutbox, 30000);
+
+/* ---------------------------------------------------------------- steps */
+// A field: {k, type, label, req, show(d), opts, help, why}
+const YN = ['yes','no'];
+const STEPS = [
+  {id:'start', title:'start', sub:'startSub', fields:[
+    {k:'filled_by_role', type:'choice', label:'whoFills', opts:['family','coordinator'], optPrefix:'who_', req:true},
+  ]},
+  {id:'members', title:'members', sub:'membersSub', custom:'members'},
+  {id:'business', title:'business', fields:[
+    {k:'has_business', type:'yn', label:'hasBusiness', req:true},
+    {k:'businesses', type:'businesses', show:d => d.has_business === true},
+  ]},
+  {id:'income', title:'incomeSat', fields:[
+    {k:'income_satisfaction', type:'score', label:'incomeSatQ', why:'income_satisfaction_why', req:true},
+  ]},
+  {id:'savings', title:'savings', fields:[
+    {k:'saves', type:'yn', label:'savesQ', req:true},
+    {k:'savings_amount', type:'num', label:'savedQ', req:true, show:d => d.saves === true},
+    {k:'save_methods', type:'multi', label:'howSave', opts:['save_bank','save_coop','save_group','save_home'], show:d => d.saves === true},
+    {k:'sg_monthly_contribution', type:'num', label:'sgPay', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
+    {k:'sg_months', type:'num', label:'sgMonths', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
+    {k:'sg_payout', type:'num', label:'sgPayout', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
+    {k:'sg_payout_use', type:'text', label:'sgUse', show:d => d.saves === true && (+d.sg_payout > 0)},
+  ]},
+  {id:'debt', title:'debt', fields:[
+    {k:'has_debt', type:'yn', label:'debtQ', req:true},
+    {k:'debt_amount', type:'num', label:'debtAmt', req:true, show:d => d.has_debt === true},
+    {k:'debt_types', type:'multi', label:'debtTypes', opts:['vsl','moneylender','bank','microfinance','school','family_friends','mortgage','other'], optPrefix:'dt_', show:d => d.has_debt === true},
+    {k:'debt_other', type:'text', label:'debtOther', show:d => d.has_debt === true && (d.debt_types||[]).includes('other')},
+  ]},
+  {id:'housing', title:'housing', fields:[
+    {k:'housing_tenure', type:'choice', label:'tenureQ', opts:['owned','rented','rent_free','other'], optPrefix:'ten_', req:true},
+    {k:'housing_tenure_other', type:'text', label:'tenureOther', show:d => d.housing_tenure === 'other'},
+    {k:'housing_payment', type:'num', label:'housePay', show:d => d.housing_tenure && d.housing_tenure !== 'owned'},
+    {k:'sat_housing', type:'score', label:'housingSat', why:'sat_housing_why', req:true},
+  ]},
+  {id:'wellbeing', title:'wellbeing', fields:[
+    {k:'sat_health', type:'score', label:'healthQ', why:'sat_health_why', req:true},
+    {k:'sat_school', type:'score', label:'schoolQ', why:'sat_school_why', help:'noKids'},
+    {k:'sat_grades', type:'score', label:'gradesQ'},
+    {k:'sat_passing', type:'score', label:'passQ'},
+    {k:'sat_quality_time', type:'score', label:'timeQ', why:'sat_quality_time_why', req:true},
+  ]},
+  {id:'supRec', title:'supRec', sub:'supRecSub', custom:'support', dir:'received',
+    sources:['family','cii_group','friends','faith','ngo','government','school_committee']},
+  {id:'supGiv', title:'supGiv', sub:'supGivSub', custom:'support', dir:'given',
+    sources:['family','cii_group','friends','faith','school_committee']},
+  {id:'goals', title:'goals', sub:'goalsSub', custom:'goals'},
+  {id:'invest', title:'invest', fields:[
+    {k:'investment_received', type:'yn', label:'investQ', req:true},
+    {k:'investment_number', type:'choice', label:'investN', opts:['1','2','3'], optLabels:['first','second','third'], show:d => d.investment_received === true},
+    {k:'investment_use', type:'text', label:'investUse', show:d => d.investment_received === true},
+  ]},
+  {id:'review', title:'review', sub:'reviewSub', custom:'review'},
+];
+
+/* --------------------------------------------------------------- render */
+const app = document.getElementById('app');
+function renderNet(){
+  const n = document.getElementById('net');
+  n.textContent = (navigator.onLine ? t('online') : t('offline')) + (outbox.length ? ' · ' + outbox.length + ' ⇡' : '');
+  document.getElementById('title').textContent = t('title');
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  const dm = document.getElementById('demo'); dm.hidden = !DEMO; dm.textContent = t('demo');
+}
+function save(){ if (cur){ cur.client_saved_at = new Date().toISOString(); drafts[key(cur.family_code, cur.period_month)] = cur; LS.set('drafts', drafts); } }
+
+function render(){
+  renderNet();
+  document.documentElement.lang = lang === 'ny' ? 'ny' : 'en';
+  const nav = document.getElementById('nav');
+  const prog = document.getElementById('prog');
+  if (step === -1){ nav.hidden = true; prog.style.width = '0'; return renderHome(); }
+  if (step === 'done'){ nav.hidden = true; prog.style.width = '100%'; return renderDone(); }
+  const s = STEPS[step];
+  prog.style.width = Math.round(100 * step / (STEPS.length - 1)) + '%';
+  nav.hidden = false;
+  document.getElementById('back').textContent = t('back');
+  document.getElementById('next').textContent = step === STEPS.length - 1 ? t('submit') : t('next');
+  let h = `<h2>${t(s.title)}</h2>`;
+  const fam = roster && roster.find(r => r.family_code === cur.family_code);
+  h += `<p class="sub">${esc(cur.family_code)}${fam ? ' · ' + esc(fam.group_name) : ''} · ${monthLabel(cur.period_month)}</p>`;
+  if (s.sub) h += `<p class="sub">${t(s.sub)}</p>`;
+  if (s.custom === 'members') h += renderMembers();
+  else if (s.custom === 'support') h += renderSupport(s);
+  else if (s.custom === 'goals') h += renderGoals();
+  else if (s.custom === 'review') h += renderReview();
+  else h += s.fields.filter(f => !f.show || f.show(cur)).map(renderField).join('');
+  if (s.id === 'start' && (sentList[key(cur.family_code, cur.period_month)])) h += `<div class="notice">${t('already')}</div>`;
+  app.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
+function optsHTML(path, opts, val, labelFor, multi){
+  return `<div class="opts">` + opts.map(o => {
+    const on = multi ? (val||[]).includes(o) : val === o;
+    return `<button type="button" class="opt${on?' on':''}" data-path="${path}" data-v="${esc(o)}"${multi?' data-multi="1"':''}>${esc(labelFor(o))}</button>`;
+  }).join('') + `</div>`;
+}
+function scoreHTML(path, val){
+  let h = `<div class="score">`;
+  for (let i = 0; i <= 10; i++) h += `<button type="button" class="opt${val === i ? ' on' : ''}" data-path="${path}" data-v="${i}" data-num="1">${i}</button>`;
+  return h + `</div><div class="ends"><span>${t('s0')}</span><span>${t('s10')}</span></div>`;
+}
+function numHTML(path, val, label){
+  return `<input type="number" inputmode="decimal" min="0" step="any" data-path="${path}" value="${val == null ? '' : esc(val)}" aria-label="${esc(label||'')}">`;
+}
+function textHTML(path, val, label){
+  return `<textarea data-path="${path}" aria-label="${esc(label||'')}">${esc(val||'')}</textarea><div class="mic">${t('mic')}</div>`;
+}
+function renderField(f){
+  const v = cur[f.k], err = errors[f.k];
+  let h = `<div class="q${err?' bad':''}" id="q_${f.k}"><div class="lbl${f.req?' req':''}">${t(f.label)}</div>`;
+  if (f.help) h += `<div class="help">${t(f.help)}</div>`;
+  if (f.type === 'month') h += optsHTML(f.k, recentMonths(), v, monthLabel);
+  else if (f.type === 'yn') h += optsHTML(f.k, YN, v === true ? 'yes' : v === false ? 'no' : null, t);
+  else if (f.type === 'choice') h += optsHTML(f.k, f.opts, v, o => f.optLabels ? t(f.optLabels[f.opts.indexOf(o)]) : t((f.optPrefix||'')+o));
+  else if (f.type === 'multi') h += optsHTML(f.k, f.opts, v, o => t((f.optPrefix||'')+o), true);
+  else if (f.type === 'score') h += scoreHTML(f.k, v);
+  else if (f.type === 'num') h += numHTML(f.k, v, t(f.label));
+  else if (f.type === 'text') h += textHTML(f.k, v, t(f.label));
+  else if (f.type === 'businesses') return renderBusinesses();
+  if (f.why) h += `<div class="mini"><label>${t('why')}</label>${textHTML(f.why, cur[f.why], t('why'))}</div>`;
+  if (err) h += `<div class="err">${t(err)}</div>`;
+  return h + `</div>`;
+}
+
+function memberTotals(){
+  const m = cur.members || [];
+  const inc = m.reduce((s, x) => s + ['income_formal_emp','income_informal_emp','income_formal_bus','income_informal_bus'].reduce((a, k) => a + (+x[k] || 0), 0), 0);
+  return {size:m.length, female:m.filter(x => x.sex === 'female').length, male:m.filter(x => x.sex === 'male').length, income:inc};
+}
+function renderMembers(){
+  const m = cur.members || (cur.members = [{}]);
+  let h = cur._prefilled ? `<div class="notice ok">${t('prefilled')}</div>` : '';
+  const tot = memberTotals();
+  h += `<div class="tot">${t('totals')}: <b>${tot.size}</b> ${t('people')} (${tot.female} ${t('female').toLowerCase()}, ${tot.male} ${t('male').toLowerCase()}) · ${t('totalIncome')}: <b>MK ${tot.income.toLocaleString()}</b></div>`;
+  if (errors.members) h += `<div class="err">${t(errors.members)}</div>`;
+  m.forEach((x, i) => {
+    const p = `members.${i}.`;
+    h += `<div class="card"><h3>${t('member')} ${i+1}${m.length > 1 ? `<button class="del" data-del="members.${i}">${t('remove')}</button>` : ''}</h3>
+      <div class="mini"><label>${t('relation')}</label><select data-path="${p}relation"><option value=""></option>${
+        ['main_contact','spouse','child','grandchild','parent','sibling','other_relative','other'].map(r => `<option value="${r}"${x.relation===r?' selected':''}>${t('rel_'+r)}</option>`).join('')}</select>
+      <label>${t('sex')}</label>${optsHTML(p+'sex', ['female','male'], x.sex, t)}
+      <div class="row2"><div><label>${t('age')}</label>${numHTML(p+'age', x.age, t('age'))}</div>
+      <div><label>${t('education')}</label><select data-path="${p}education"><option value=""></option>${
+        ['under_school_age','none','nursery','primary','secondary','technical'].map(r => `<option value="${r}"${x.education===r?' selected':''}>${t('ed_'+r)}</option>`).join('')}</select></div></div>
+      <label>${t('incomeThisMonth')}</label>
+      <div class="row2">${['formal_emp','informal_emp','formal_bus','informal_bus'].map(k => `<div><label>${t('inc_'+k)}</label>${numHTML(p+'income_'+k, x['income_'+k], t('inc_'+k))}</div>`).join('')}</div></div></div>`;
+  });
+  if (m.length < 15) h += `<button class="link" data-add="members">${t('addMember')}</button>`;
+  return h;
+}
+function renderBusinesses(){
+  const b = cur.businesses && cur.businesses.length ? cur.businesses : (cur.businesses = [{}]);
+  let h = '';
+  b.forEach((x, i) => {
+    const p = `businesses.${i}.`;
+    h += `<div class="card"><h3>${t('bizN')} ${i+1}${b.length > 1 ? `<button class="del" data-del="businesses.${i}">${t('remove')}</button>` : ''}</h3><div class="mini">
+      <label>${t('bizWhat')}</label><input type="text" data-path="${p}description" value="${esc(x.description||'')}">
+      <div class="row2"><div><label>${t('bizIncome')}</label>${numHTML(p+'income', x.income)}</div><div><label>${t('bizEmp')}</label>${numHTML(p+'employees', x.employees)}</div></div>
+      <label>${t('bizSat')}</label>${scoreHTML(p+'satisfaction', x.satisfaction)}
+      <label>${t('why')}</label>${textHTML(p+'satisfaction_why', x.satisfaction_why)}</div></div>`;
+  });
+  if (b.length < 4) h += `<button class="link" data-add="businesses">${t('addBiz')}</button>`;
+  return h;
+}
+function renderSupport(s){
+  cur.support = cur.support || {};
+  const box = cur.support[s.dir] = cur.support[s.dir] || {};
+  let h = `<div class="q"><div class="opts">` + s.sources.map(src =>
+    `<button type="button" class="opt${box[src] ? ' on' : ''}" data-sup="${s.dir}.${src}">${t('src_'+src)}</button>`).join('') + `</div></div>`;
+  s.sources.filter(src => box[src]).forEach(src => {
+    const x = box[src], p = `support.${s.dir}.${src}.`;
+    h += `<div class="card"><h3>${t('src_'+src)}</h3><div class="mini">
+      <label>${t('freq')}</label>${optsHTML(p+'frequency', ['once','few','weekly','daily'], x.frequency, o => t('fr_'+o))}
+      <label>${t('kind')}</label>${optsHTML(p+'kind', ['in_kind','cash','both'], x.kind, o => t('k_'+o))}
+      ${x.kind === 'cash' || x.kind === 'both' ? `<label>${t('amount')}</label>${numHTML(p+'amount', x.amount)}` : ''}
+      ${s.dir === 'received' ? `<label>${t('importance')}</label>${scoreHTML(p+'importance', x.importance)}` : ''}
+      <label>${t(s.dir === 'received' ? 'supNoteR' : 'supNoteG')}</label>${textHTML(p+'note', x.note)}</div></div>`;
+  });
+  return h;
+}
+function renderGoals(){
+  cur.goals = cur.goals || {short:[{}], long:[{}]};
+  let h = '';
+  [['short','shortG'],['long','longG']].forEach(([hz, lab]) => {
+    const g = cur.goals[hz].length ? cur.goals[hz] : (cur.goals[hz] = [{}]);
+    h += `<div class="q"><div class="lbl">${t(lab)}</div>`;
+    g.forEach((x, i) => {
+      const p = `goals.${hz}.${i}.`;
+      h += `<div class="card"><h3>${t('goal')} ${i+1}${g.length > 1 ? `<button class="del" data-del="goals.${hz}.${i}">${t('remove')}</button>` : ''}</h3>
+        <input type="text" data-path="${p}goal" value="${esc(x.goal||'')}" aria-label="${t('goal')}">
+        <div class="mini"><label>${t('action')}</label>${textHTML(p+'action', x.action)}</div></div>`;
+    });
+    if (g.length < 5) h += `<button class="link" data-add="goals.${hz}">${t('addGoal')}</button>`;
+    h += `</div>`;
+  });
+  return h;
+}
+function renderReview(){
+  const tot = memberTotals(), d = cur;
+  const yn = v => v === true ? t('yes') : v === false ? t('no') : '-';
+  const rows = [
+    [t('members'), `${tot.size} ${t('people')}`],
+    [t('totalIncome'), 'MK ' + tot.income.toLocaleString()],
+    [t('business'), yn(d.has_business)],
+    [t('incomeSat'), d.income_satisfaction ?? '-'],
+    [t('savings'), d.saves ? 'MK ' + (+d.savings_amount||0).toLocaleString() : yn(d.saves)],
+    [t('debt'), d.has_debt ? 'MK ' + (+d.debt_amount||0).toLocaleString() : yn(d.has_debt)],
+    [t('housing'), d.housing_tenure ? t('ten_' + d.housing_tenure) : '-'],
+    [t('invest'), yn(d.investment_received)],
+  ];
+  return rows.map(([a, b]) => `<div class="q" style="display:flex;justify-content:space-between;gap:10px"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+}
+
+function renderHome(){
+  let h = '';
+  if (!token && !DEMO) { app.innerHTML = `<div class="notice">${t('nolink')}</div>`; return; }
+  if (!roster) { app.innerHTML = `<div class="notice">${navigator.onLine ? '…' : t('firstOpen')}</div>`; return; }
+  if (!roster.length) { app.innerHTML = `<div class="notice">${t('badlink')}</div>`; return; }
+  if (outbox.length) h += `<div class="notice">${outbox.length} ${t('outboxN')}${navigator.onLine ? ` <button class="link" id="sendnow">${t('sendNow')}</button>` : ''}</div>`;
+  const months = recentMonths();
+  if (!months.includes(listMonth)) listMonth = months[1];
+  if (isCoord()){
+    h += `<h2>${t('yourFamilies')}</h2><p class="sub">${t('coordinatorFor')}: ${esc(roster[0].coordinator||'')}<br>${t('famHelp')}</p>`;
+  } else {
+    h += `<h2>${t('startSub')}</h2>`;
+  }
+  h += `<div class="q">${optsHTML('_listMonth', months, listMonth, monthLabel)}</div>`;
+  let lastGroup = '';
+  roster.forEach(r => {
+    if (isCoord() && r.group_name !== lastGroup){ h += `<div class="sub" style="margin:14px 0 6px;font-weight:600">${t('group')}: ${esc(r.group_name)}</div>`; lastGroup = r.group_name; }
+    const k = key(r.family_code, listMonth);
+    const st = outbox.some(p => key(p.family_code, p.period_month) === k) ? 'wait' : sentList[k] ? 'sent' : drafts[k] ? 'draft' : 'none';
+    h += `<button class="fam" data-open="${esc(r.family_code)}"><span><b>${esc(r.family_code)}</b>${isCoord() ? '' : ' · ' + esc(r.group_name)}</span><span class="tag ${st}">${t('st_'+st)}</span></button>`;
+  });
+  app.innerHTML = h;
+}
+function renderDone(){
+  const waiting = outbox.some(p => p.id === cur.id);
+  app.innerHTML = `<div class="big">${waiting ? '⏳' : '✓'}</div><p class="center"><b>${t(waiting ? 'savedPhone' : 'sentOk')}</b></p>
+    <div class="center" style="margin-top:20px"><button class="opt on" id="home" style="max-width:320px;width:100%">${t(isCoord() ? 'backList' : 'newMonth')}</button></div>`;
+}
+
+/* ------------------------------------------------------------ open/save */
+async function openJournal(fam){
+  const k = key(fam, listMonth);
+  if (drafts[k]) { cur = drafts[k]; }
+  else {
+    cur = {id: uuid(), family_code: fam, period_month: listMonth, language: lang,
+           filled_by_role: isCoord() ? 'coordinator' : 'family', client_started_at: new Date().toISOString()};
+    const pf = await loadPrefill(fam);
+    if (pf && pf.members && pf.members.length){
+      cur.members = pf.members.map(m => ({relation:m.relation, sex:m.sex, age:m.age, education:m.education}));
+      cur._prefilled = true;
+    }
+    if (pf && pf.goals && pf.goals.length){
+      cur.goals = {short:[], long:[]};
+      pf.goals.forEach(g => cur.goals[g.horizon].push({goal:g.goal}));
+    }
+    if (pf && pf.businesses && pf.businesses.length) cur.businesses = pf.businesses.map(b => ({description:b.description}));
+    if (pf && pf.housing_tenure) cur.housing_tenure = pf.housing_tenure;
+    save();
+  }
+  errors = {}; step = 0; render();
+}
+
+function getPath(path){ return path.split('.').reduce((o, k) => o == null ? o : o[k], cur); }
+function setPath(path, val){
+  const ks = path.split('.'); let o = cur;
+  for (let i = 0; i < ks.length - 1; i++){ if (o[ks[i]] == null) o[ks[i]] = /^\d+$/.test(ks[i+1]) ? [] : {}; o = o[ks[i]]; }
+  o[ks[ks.length-1]] = val;
+}
+
+function validate(){
+  errors = {};
+  const s = STEPS[step];
+  if (s.fields) s.fields.forEach(f => {
+    if (f.show && !f.show(cur)) return;
+    const v = cur[f.k];
+    if (f.req && (v == null || v === '' || (Array.isArray(v) && !v.length))) errors[f.k] = 'required';
+    if (f.type === 'num' && v != null && v !== '' && !(+v >= 0)) errors[f.k] = 'badnum';
+  });
+  if (s.custom === 'members'){
+    if (!cur.members || !cur.members.length || cur.members.some(m => !m.sex)) errors.members = 'required';
+  }
+  return !Object.keys(errors).length;
+}
+
+function buildPayload(){
+  const d = cur, tot = memberTotals(), n = v => (v === '' || v == null) ? null : +v;
+  const sup = [];
+  Object.entries(d.support || {}).forEach(([dir, srcs]) => Object.entries(srcs).forEach(([src, x]) => {
+    if (x) sup.push({direction:dir, source:src, frequency:x.frequency||null, kind:x.kind||null,
+      amount:(x.kind === 'cash' || x.kind === 'both') ? n(x.amount) : null, importance:dir === 'received' ? n(x.importance) : null, note:x.note||null});
+  }));
+  const goals = [];
+  ['short','long'].forEach(hz => ((d.goals||{})[hz]||[]).filter(g => g.goal && g.goal.trim()).forEach((g, i) =>
+    goals.push({horizon:hz, position:i+1, goal:g.goal.trim(), action:g.action||null})));
+  const sm = d.save_methods || [], saves = d.saves === true, debt = d.has_debt === true;
+  return {
+    id:d.id, access_token:token, family_code:d.family_code, period_month:d.period_month, language:lang,
+    filled_by_role:d.filled_by_role, client_started_at:d.client_started_at, client_saved_at:new Date().toISOString(),
+    household_size:tot.size, female_count:tot.female, male_count:tot.male, monthly_income:tot.income,
+    income_satisfaction:d.income_satisfaction, income_satisfaction_why:d.income_satisfaction_why||null,
+    has_business:d.has_business,
+    saves:d.saves, savings_amount:saves ? n(d.savings_amount) : 0,
+    save_bank:saves && sm.includes('save_bank'), save_coop:saves && sm.includes('save_coop'),
+    save_group:saves && sm.includes('save_group'), save_home:saves && sm.includes('save_home'),
+    sg_monthly_contribution:saves && sm.includes('save_group') ? n(d.sg_monthly_contribution) : null,
+    sg_months:saves && sm.includes('save_group') ? n(d.sg_months) : null,
+    sg_payout:saves && sm.includes('save_group') ? n(d.sg_payout) : null,
+    sg_payout_use:saves && +d.sg_payout > 0 ? (d.sg_payout_use||null) : null,
+    has_debt:d.has_debt, debt_amount:debt ? n(d.debt_amount) : 0, debt_types:debt ? (d.debt_types||[]) : [],
+    debt_other:debt && (d.debt_types||[]).includes('other') ? (d.debt_other||null) : null,
+    housing_tenure:d.housing_tenure, housing_tenure_other:d.housing_tenure === 'other' ? (d.housing_tenure_other||null) : null,
+    housing_payment:d.housing_tenure !== 'owned' ? n(d.housing_payment) : null,
+    sat_housing:d.sat_housing, sat_housing_why:d.sat_housing_why||null,
+    sat_health:d.sat_health, sat_health_why:d.sat_health_why||null,
+    sat_school:d.sat_school ?? null, sat_school_why:d.sat_school_why||null,
+    sat_grades:d.sat_grades ?? null, sat_passing:d.sat_passing ?? null,
+    sat_quality_time:d.sat_quality_time, sat_quality_time_why:d.sat_quality_time_why||null,
+    investment_received:d.investment_received,
+    investment_number:d.investment_received ? n(d.investment_number) : null,
+    investment_use:d.investment_received ? (d.investment_use||null) : null,
+    members:(d.members||[]).map(m => ({relation:m.relation||null, sex:m.sex||null, age:n(m.age), education:m.education||null,
+      income_formal_emp:n(m.income_formal_emp)||0, income_informal_emp:n(m.income_informal_emp)||0,
+      income_formal_bus:n(m.income_formal_bus)||0, income_informal_bus:n(m.income_informal_bus)||0})),
+    businesses:d.has_business ? (d.businesses||[]).filter(b => b.description || b.income).map(b => ({description:b.description||null,
+      income:n(b.income), employees:n(b.employees), satisfaction:b.satisfaction ?? null, satisfaction_why:b.satisfaction_why||null})) : [],
+    support:sup, goals,
+  };
+}
+function submit(){
+  const p = buildPayload();
+  outbox = outbox.filter(x => !(x.family_code === p.family_code && x.period_month === p.period_month));
+  outbox.push(p); LS.set('outbox', outbox);
+  save();
+  step = 'done'; render();
+  flushOutbox();
+}
+
+/* --------------------------------------------------------------- events */
+document.querySelector('.lang').addEventListener('click', e => {
+  const l = e.target.dataset.l; if (!l) return; lang = l; LS.set('lang', lang); if (cur) cur.language = lang; render();
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) return openJournal(b.dataset.open);
+  if (b.id === 'sendnow') return flushOutbox();
+  if (b.id === 'home') { cur = null; step = -1; return render(); }
+  if (b.dataset.path === '_listMonth') { listMonth = b.dataset.v; LS.set('listMonth', listMonth); return render(); }
+  if (b.dataset.path){
+    const p = b.dataset.path; let v = b.dataset.v;
+    if (b.dataset.multi){ const arr = (getPath(p) || []).slice(); const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); setPath(p, arr); }
+    else {
+      if (b.dataset.num) v = +v; else if (v === 'yes') v = true; else if (v === 'no') v = false;
+      setPath(p, getPath(p) === v ? null : v);   // tap again to clear
+    }
+    delete errors[p.split('.')[0]]; save(); return render();
+  }
+  if (b.dataset.sup){ const [dir, src] = b.dataset.sup.split('.'); const box = cur.support[dir]; box[src] = box[src] ? null : {}; save(); return render(); }
+  if (b.dataset.add){ const arr = getPath(b.dataset.add) || []; arr.push({}); setPath(b.dataset.add, arr); save(); return render(); }
+  if (b.dataset.del){ const ks = b.dataset.del.split('.'); const i = +ks.pop(); getPath(ks.join('.')).splice(i, 1); save(); return render(); }
+});
+app.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.path) return;
+  setPath(el.dataset.path, el.value); save();
+  if (/^members\./.test(el.dataset.path) && /income_|age/.test(el.dataset.path)){
+    const tot = memberTotals(), box = app.querySelector('.tot');
+    if (box) box.innerHTML = `${t('totals')}: <b>${tot.size}</b> ${t('people')} (${tot.female} ${t('female').toLowerCase()}, ${tot.male} ${t('male').toLowerCase()}) · ${t('totalIncome')}: <b>MK ${tot.income.toLocaleString()}</b>`;
+  }
+});
+app.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.path){ setPath(el.dataset.path, el.value || null); save(); } });
+document.getElementById('back').onclick = () => { if (step === 0) { step = -1; } else step--; errors = {}; render(); };
+document.getElementById('next').onclick = () => {
+  if (!validate()) { render(); const first = app.querySelector('.bad,.err'); if (first) first.scrollIntoView({block:'center'}); return; }
+  if (step === STEPS.length - 1) return submit();
+  step++; render();
+};
+
+/* ---------------------------------------------------------------- start */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+loadRoster().then(() => { if (step === -1) render(); flushOutbox(); });
+</script>
+</body>
+</html>

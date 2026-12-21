@@ -1,0 +1,37 @@
+# Malawi CII reporting system: stage 1 (form and database)
+
+Files:
+- `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 12 KB when compressed.
+- `sw.js`, `manifest.webmanifest`, `icon.svg`: these let the form open with no signal and be added to a phone's home screen.
+- `db/schema.sql`: the database for a new Supabase project, kept separate from STAR.
+
+## How people use it
+- **Families** get their own link on WhatsApp: `https://<site>/index.html?t=<family access_token>`. It opens only that family's journal.
+- **Volunteer coordinators** get one link each: `https://<site>/index.html?t=<coordinator access_token>`. It lists every family in their assigned groups with a status for the month: Not started, Started, Waiting for signal or Sent. They tap a family to fill in that family's journal. Several families can be in progress on one phone at once.
+- Answers are saved on the phone as they're typed. A journal sent with no signal waits in an outbox and goes out by itself when the signal comes back. If a send is retried, the journal is still stored only once.
+- Each journal starts with last month's household members, goals and businesses already filled in.
+- No email address is collected.
+
+## Setup
+Done on 21 Dec 2026: the Supabase project `cii-malawi` (ref `uocukefbdkutcgksanwz`, Frankfurt) has been created, `db/schema.sql` has been applied with the 12 groups, and the access rules were tested on it. `index.html` already holds the project URL and publishable key.
+
+Still to do:
+1. (Done, see above.)
+2. Load the families (code, group, joined date, contact details) into `families`. Each family gets an `access_token` automatically.
+3. Add coordinators to `staff` (role `facilitator`) and assign their groups in `group_contacts`.
+4. Host the four files, for example on GitHub Pages.
+5. Send each family and coordinator their link on WhatsApp. To turn a link off, give that person a new `access_token`.
+
+## Privacy
+- Names, villages and phone numbers are kept only in `families`, which only admins can read.
+- Household members are stored without names.
+- The publishable key can only call functions that check a family or coordinator token.
+- Dashboard figures are hidden for any group-month with fewer than 5 journals.
+
+## Before launch
+- A native Chichewa speaker on the CII team needs to check every Chichewa line in the `T` block of `index.html`.
+- Someone in Malawi should test the keyboard microphone in Chichewa on a real phone.
+
+## Tested
+- On a local Postgres: the access rules (wrong family or wrong coordinator is refused), retried sends, replacing a journal and the summary view.
+- In a phone-sized Chrome window: a full journal filled in with no signal, the page reloaded while offline, then sent once the signal came back. All answers landed in the database.
