@@ -47,6 +47,10 @@ select{font:inherit;padding:7px 10px;border:1px solid var(--axis);border-radius:
 .hero{grid-column:span 2}
 .hero .val{font-size:48px;line-height:1.1}
 .chart-wrap{position:relative}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 20px}
+.multi h3{font-size:13px;font-weight:600;margin:6px 0 0;display:flex;align-items:center;gap:6px}
+.multi h3 i{display:inline-block;width:14px;height:2px}
+.panel{position:relative}
 svg text{font-family:inherit}
 .tick{fill:var(--text-secondary);font-size:12px;font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-secondary);margin:0 0 8px}
@@ -92,9 +96,10 @@ th{color:var(--text-secondary);font-weight:600}
     <div class="filters" style="margin-bottom:8px">
       <label>Indicator<select id="fInd"></select></label>
       <label>Line up by<span class="seg" id="fAxis"><button data-a="cal">Calendar month</button><button data-a="rel">Months in CII</button></span></label>
+      <label>Layout<span class="seg" id="fLayout"><button data-l="auto">Automatic</button><button data-l="one">One chart</button><button data-l="split">One chart each</button></span></label>
     </div>
     <div class="legend" id="legend"></div>
-    <div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" width="100%"></svg><div class="tip" id="tip"></div></div>
+    <div class="chart-wrap" id="chartWrap"></div><p class="note" id="layoutNote" hidden></p>
     <button class="link" id="toggleTable">Show the numbers as a table</button>
     <div class="scroll" id="trendTable" hidden></div>
   </section>
@@ -146,7 +151,7 @@ const COLORS = ['var(--series-1)','var(--series-2)','var(--series-3)','var(--ser
 
 let ROWS = [];                       // all group-month rows, both sources
 let liveError = null;
-const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', cmp:'3', table:false};
+const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', layout:'auto', cmp:'3', table:false};
 
 /* ------------------------------------------------------------ helpers */
 const $ = id => document.getElementById(id);
@@ -210,7 +215,8 @@ function inRange(m){
 }
 function allMonths(){ return [...new Set(ROWS.map(r => r.month))].sort(); }
 function monthBounds(){
-  const ms = allMonths(), last = ms[ms.length-1];
+  const scoped = [...new Set(scopeRows().map(r => r.month))].sort();
+  const ms = scoped.length ? scoped : allMonths(), last = ms[ms.length-1];
   if (state.range === '12') return [mAdd(last, -11), last];
   if (state.range === 'custom' && state.from && state.to) return [state.from <= state.to ? state.from : state.to, state.to >= state.from ? state.to : state.from];
   return [ms[0], last];
@@ -239,6 +245,7 @@ function buildFilters(){
   $('fInd').value = state.ind;
   document.querySelectorAll('#fRange button').forEach(b => b.classList.toggle('on', b.dataset.r === state.range));
   document.querySelectorAll('#fAxis button').forEach(b => b.classList.toggle('on', b.dataset.a === state.axis));
+  document.querySelectorAll('#fLayout button').forEach(b => b.classList.toggle('on', b.dataset.l === state.layout));
   document.querySelectorAll('#fCmp button').forEach(b => b.classList.toggle('on', b.dataset.c === state.cmp));
   $('customFrom').hidden = $('customTo').hidden = state.range !== 'custom';
 }
@@ -300,62 +307,98 @@ function renderChart(){
     return {name:d.name, color:COLORS[si % 4], pts};
   }).filter(s => s.pts.length);
   $('trendSub').textContent = `${ind.label} (${ind.unit}), ${state.group !== 'all' ? state.group : state.cohort === 'all' ? 'by cohort' : 'by group'}` +
-    (state.axis === 'rel' ? ', lined up by months since each joined CII.' : '.') + (series.length > 1 ? '' : '');
-  // legend
+    (state.axis === 'rel' ? ', lined up by months since each joined CII.' : '.');
+  const wrap = $('chartWrap'); wrap.replaceChildren();
   const lg = $('legend'); lg.replaceChildren();
-  if (series.length > 1) series.forEach(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); lg.append(sp); });
-  // scales
-  const svg = $('chart'); svg.replaceChildren();
-  const W = $('chartWrap').clientWidth || 800, H = Math.max(240, Math.min(360, W*0.45));
-  const m = {l:52, r: series.length > 1 ? 110 : 60, t:14, b:30};
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
-  svg.setAttribute('aria-label', `${ind.label} chart. Numbers are in the table below.`);
-  if (!series.length){ const t = svgEl('text', {x:W/2, y:H/2, 'text-anchor':'middle', class:'tick'}); t.textContent = 'No data for this indicator and selection.'; svg.append(t); renderTable([], ind); return; }
+  if (!series.length){ wrap.append(el('p', {class:'note'}, 'No data for this indicator and selection.')); renderTable([], ind); return; }
+  // shared x positions and y scale
   let xs;
   if (state.axis === 'rel'){ const mx = Math.max(...series.flatMap(s => s.pts.map(p => p.x))); xs = Array.from({length:mx}, (_,i) => i+1); }
   else { const [lo, hi] = monthBounds(); xs = []; for (let c = lo; c <= hi; c = mAdd(c,1)) xs.push(c); }
+  const vals = series.flatMap(s => s.pts.map(p => p.v));
+  let vmax = Math.max(...vals);
+  if (ind.unit === '0-10') vmax = Math.max(vmax, 10);
+  if (ind.unit === '%') vmax = Math.max(vmax, 100);
+  const step = niceStep(vmax/4); const top = Math.ceil(vmax/step - 1e-9)*step || 1;
+  // Lines that sit on top of each other hide one another: split them into one chart each.
+  const overlap = overlapShare(series, top);
+  const split = series.length > 1 && (state.layout === 'split' || (state.layout === 'auto' && overlap > 0.3));
+  const note = $('layoutNote');
+  note.hidden = !(split && state.layout === 'auto');
+  note.textContent = 'These lines overlap a lot, so each is drawn in its own chart on the same scale. Choose "One chart" to put them together.';
+  if (split){
+    const grid = el('div', {class:'multi'}); wrap.append(grid);
+    // add every panel first so the grid has its final column width before drawing
+    const panels = series.map(s => {
+      const panel = el('div', {class:'panel'}); const h = el('h3'); const i = el('i'); i.style.background = s.color; h.append(i, document.createTextNode(s.name));
+      panel.append(h); grid.append(panel); return panel;
+    });
+    const pw = Math.min(...panels.map(pn => pn.clientWidth || 360));
+    series.forEach((s, k) => drawPlot(panels[k], [s], xs, top, step, ind, Math.max(180, Math.min(240, pw * 0.6)), false, pw));
+  } else {
+    if (series.length > 1) series.forEach(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); lg.append(sp); });
+    const panel = el('div', {class:'panel'}); wrap.append(panel);
+    const W = wrap.clientWidth || 800;
+    drawPlot(panel, series, xs, top, step, ind, Math.max(240, Math.min(360, W*0.45)), series.length > 1);
+  }
+  renderTable(series, ind, xs);
+}
+/* Share of shared months where two series are within 2% of the scale of each other. */
+function overlapShare(series, top){
+  let close = 0, total = 0;
+  for (let a = 0; a < series.length; a++) for (let b = a+1; b < series.length; b++){
+    const mb = new Map(series[b].pts.map(p => [p.x, p.v]));
+    series[a].pts.forEach(p => { if (!mb.has(p.x)) return; total++; if (Math.abs(p.v - mb.get(p.x)) <= top*0.02) close++; });
+  }
+  return total ? close/total : 0;
+}
+function drawPlot(panel, series, xs, top, step, ind, H, named, width){
+  const W = width || panel.clientWidth || 800;
+  const svg = svgEl('svg', {role:'img', width:'100%', viewBox:`0 0 ${W} ${H}`, height:H});
+  svg.setAttribute('aria-label', `${ind.label} chart. Numbers are in the table below.`);
+  const tip = el('div', {class:'tip'});
+  panel.append(svg, tip);
+  // room on the right for end labels, measured from the longest label
+  const endText = s => (named ? s.name + ' ' : '') + compact(s.pts[s.pts.length-1].v, ind.unit);
+  const longest = Math.max(...series.map(s => endText(s).length));
+  const m = {l:52, r: Math.min(W*0.3, 14 + longest*7.2), t:22, b:30};
   const xi = new Map(xs.map((x,i) => [x,i]));
   const X = i => m.l + (xs.length === 1 ? (W-m.l-m.r)/2 : i*(W-m.l-m.r)/(xs.length-1));
-  const vals = series.flatMap(s => s.pts.map(p => p.v));
-  let vmax = Math.max(...vals); if (ind.unit === '0-10') vmax = 10; if (ind.unit === '%') vmax = 100;
-  const step = niceStep(vmax/4); const top = Math.ceil(vmax/step)*step || 1;
   const Y = v => m.t + (H-m.t-m.b)*(1 - v/top);
   for (let v = 0; v <= top + 1e-9; v += step){
     svg.append(svgEl('line', {x1:m.l, x2:W-m.r, y1:Y(v), y2:Y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width':1}));
     const t = svgEl('text', {x:m.l-8, y:Y(v)+4, 'text-anchor':'end', class:'tick'}); t.textContent = compact(v, ind.unit); svg.append(t);
   }
-  // x ticks: ~6 labels
   const every = Math.max(1, Math.ceil(xs.length / Math.max(2, Math.floor((W-m.l-m.r)/90))));
   xs.forEach((x,i) => { if (i % every) return; const t = svgEl('text', {x:X(i), y:H-8, 'text-anchor':'middle', class:'tick'});
     t.textContent = state.axis === 'rel' ? 'Month ' + x : MON[+x.slice(5,7)-1] + (x.slice(5,7) === '01' || i === 0 ? ' ' + x.slice(2,4) : ''); svg.append(t); });
-  // lines: break where a month is missing
   const labels = [];
   series.forEach(s => {
     let d = '', prev = null;
     s.pts.forEach(p => { const i = xi.get(p.x); if (i == null) return; d += (prev != null && i === prev + 1 ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(p.v).toFixed(1); prev = i; });
     svg.append(svgEl('path', {d, fill:'none', stroke:s.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
-    // isolated points get a dot so a single month is visible
     s.pts.forEach((p, k) => { const i = xi.get(p.x); const lone = !s.pts.some((q, j) => j !== k && Math.abs(xi.get(q.x) - i) === 1);
       if (lone) svg.append(svgEl('circle', {cx:X(i), cy:Y(p.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2})); });
     const lp = s.pts[s.pts.length-1]; const li = xi.get(lp.x);
     svg.append(svgEl('circle', {cx:X(li), cy:Y(lp.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2}));
-    labels.push({y:Y(lp.v), x:X(li), text:(series.length > 1 ? s.name + ' ' : '') + compact(lp.v, ind.unit)});
+    labels.push({y:Y(lp.v), x:X(li), text:endText(s)});
   });
-  // end labels, nudged apart only if close; text in text colour
+  // end labels: spread apart if close, but kept inside the plot
   labels.sort((a,b) => a.y - b.y);
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 14) labels[i].y = labels[i-1].y + 14;
-  labels.forEach(l => { const t = svgEl('text', {x:l.x + 8, y:l.y + 4, class:'tick', fill:'var(--text-primary)'}); t.style.fill = 'var(--text-primary)'; t.textContent = l.text; svg.append(t); });
+  const over = labels.length ? labels[labels.length-1].y - (H - m.b - 4) : 0;
+  if (over > 0) labels.forEach(l => l.y -= over);
+  labels.forEach(l => { l.y = Math.max(m.t - 6, l.y); const t = svgEl('text', {x:l.x + 8, y:l.y + 4, class:'tick'}); t.style.fill = 'var(--text-primary)'; t.textContent = l.text; svg.append(t); });
   // crosshair + tooltip
   const cross = svgEl('line', {y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, visibility:'hidden'}); svg.append(cross);
-  const hit = svgEl('rect', {x:m.l, y:m.t, width:W-m.l-m.r, height:H-m.t-m.b, fill:'transparent', tabindex:0}); svg.append(hit);
-  const tip = $('tip');
+  const hit = svgEl('rect', {x:m.l, y:0, width:W-m.l-m.r, height:H-m.b, fill:'transparent', tabindex:0}); svg.append(hit);
   const show = i => {
     const x = xs[i]; cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
     tip.replaceChildren(el('div', {class:'m'}, state.axis === 'rel' ? 'Month ' + x + ' in CII' : mLabel(x)));
     series.forEach(s => { const p = s.pts.find(q => q.x === x); const r = el('div', {class:'r'}); const k = el('span'); const ln = el('i'); ln.style.background = s.color;
       k.append(ln, document.createTextNode(' ' + s.name + (state.axis === 'rel' && p ? ' (' + mLabel(p.m) + ')' : ''))); r.append(el('b', {}, p ? fmt(p.v, ind.unit) : '–'), k); tip.append(r); });
     tip.style.display = 'block';
-    const sx = X(i) / W * svg.clientWidth; tip.style.left = Math.min(sx + 12, svg.clientWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = '10px';
+    const sx = X(i) / W * svg.clientWidth; tip.style.left = Math.max(0, Math.min(sx + 12, svg.clientWidth - tip.offsetWidth - 4)) + 'px'; tip.style.top = '24px';
   };
   const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
   let cur = xs.length - 1;
@@ -364,7 +407,6 @@ function renderChart(){
   hit.addEventListener('pointerleave', hide); hit.addEventListener('blur', hide);
   hit.addEventListener('focus', () => show(cur));
   hit.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cur = Math.max(0, cur-1); else if (e.key === 'ArrowRight') cur = Math.min(xs.length-1, cur+1); else return; e.preventDefault(); show(cur); });
-  renderTable(series, ind, xs);
 }
 function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
 function renderTable(series, ind, xs){
@@ -441,6 +483,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r){ state.range = b.dataset.r; renderAll(); }
   else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
+  else if (b.dataset.l){ state.layout = b.dataset.l; renderAll(); }
   else if (b.dataset.c){ state.cmp = b.dataset.c; renderAll(); }
   else if (b.id === 'toggleTable'){ state.table = !state.table; $('trendTable').hidden = !state.table; b.textContent = state.table ? 'Hide the table' : 'Show the numbers as a table'; }
 });
