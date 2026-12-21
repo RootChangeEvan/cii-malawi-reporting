@@ -23,7 +23,6 @@
       <label>Time<span class="seg" id="fRange"><button data-r="all">All time</button><button data-r="12">Last 12 months</button><button data-r="custom">Custom</button></span></label>
       <label id="customFrom" hidden>From<select id="fFrom"></select></label>
       <label id="customTo" hidden>To<select id="fTo"></select></label>
-      <label>Money<span class="seg" id="fMoney"><button data-money="real">Adjusted for prices</button><button data-money="nominal">As reported</button><button data-money="usd">US dollars</button></span></label>
     </div>
   </details>
   <div id="banner" class="banner" hidden></div>
@@ -133,7 +132,7 @@ function buildFilters(){
   $('fInd').replaceChildren(...IND.map(i => el('option', {value:i.k}, i.label)));
   $('fInd').value = state.ind;
   const on = (sel, key, val) => document.querySelectorAll(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset[key] === val));
-  on('#fRange','r',state.range); on('#fAxis','a',state.axis); on('#fLayout','l',state.layout); on('#fCmp','c',state.cmp); on('#fMoney','money',MONEY.mode);
+  on('#fRange','r',state.range); on('#fAxis','a',state.axis); on('#fLayout','l',state.layout); on('#fCmp','c',state.cmp);
   $('customFrom').hidden = $('customTo').hidden = state.range !== 'custom';
   $('cols').replaceChildren(...HEALTH_ALL.map(k => { const lb = el('label'); const cb = el('input', {type:'checkbox', 'data-col':k}); cb.checked = state.cols.includes(k); lb.append(cb, document.createTextNode(indOf(k).label)); return lb; }));
 }
@@ -378,13 +377,12 @@ document.addEventListener('click', e => {
   else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
   else if (b.dataset.l){ state.layout = b.dataset.l; renderAll(); }
   else if (b.dataset.c){ state.cmp = b.dataset.c; renderAll(); }
-  else if (b.dataset.money){ MONEY.mode = b.dataset.money; renderAll(); }
   else if (b.id === 'csv') downloadCsv();
   else if (b.id === 'toggleTable'){ state.table = !state.table; $('trendTable').hidden = !state.table; b.textContent = state.table ? 'Hide the table' : 'Show the numbers as a table'; }
 });
 if (phone()) $('filtBox').open = false;
 let rt, wasPhone = phone(); window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderChart(); renderFour(); if (phone() !== wasPhone){ wasPhone = phone(); renderHealth(); } }, 150); });
-load().then(renderAll);
+load().then(() => { moneyBar(() => renderAll()); renderAll(); });
 </script>
 </body>
 </html>

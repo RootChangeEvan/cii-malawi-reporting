@@ -245,3 +245,29 @@ function scaleFor(vals, ind){
   if (ind.unit === '%') vmax = Math.max(vmax, 100);
   const step = niceStep(vmax/4); return {step, top: Math.ceil(vmax/step - 1e-9)*step || 1};
 }
+
+/* Money switch: a bar under the header on both pages. onChange re-renders. */
+const MONEY_OPTS = [
+  ['real', 'Adjusted for inflation'],
+  ['nominal', 'Actual amounts'],
+  ['usd', 'US dollars'],
+];
+function moneyNote(){
+  return MONEY.mode === 'real' ? `All amounts are in ${mLabel(MONEY.base)} prices, so you can compare months fairly even though prices rose.`
+    : MONEY.mode === 'nominal' ? 'Amounts are in kwacha exactly as families reported them. Prices rose a lot, so older amounts are not directly comparable.'
+    : 'Amounts are in US dollars at the official rate of each month. The kwacha lost value against the dollar, especially in Nov 2023.';
+}
+function moneyBar(onChange){
+  const bar = el('div', {class:'moneybar', role:'group', 'aria-label':'How to show money'});
+  const draw = () => {
+    const seg = el('span', {class:'seg'});
+    MONEY_OPTS.forEach(([k, lab]) => { const b = el('button', {type:'button', 'data-mode':k, 'aria-pressed': String(MONEY.mode === k)}, lab); if (MONEY.mode === k) b.classList.add('on'); seg.append(b); });
+    bar.replaceChildren(el('b', {}, 'Show money as'), seg, el('span', {class:'mnote'}, moneyNote()));
+  };
+  bar.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (!b) return; MONEY.mode = b.dataset.mode;
+    try { localStorage.setItem('cii-money', MONEY.mode); } catch(_){}
+    draw(); onChange(); });
+  try { const s = localStorage.getItem('cii-money'); if (s && MONEY_OPTS.some(o => o[0] === s)) MONEY.mode = s; } catch(_){}
+  draw();
+  document.querySelector('header').after(bar);
+}

@@ -56,9 +56,9 @@ main{max-width:980px}
 
 <script src="cii-core.js"></script>
 <script>
-MONEY.mode = 'real';
 const usdOf = v => v / priceFor(MONEY.base).mwk_per_usd;
 const usd = v => '$' + Math.round(usdOf(v)).toLocaleString('en');
+const inPrices = () => MONEY.mode === 'real' ? `in ${mLabel(MONEY.base)} prices` : MONEY.mode === 'usd' ? 'in US dollars at the rate of each month' : 'in kwacha as reported';
 const COHORT = c => r => r.cohort === c;
 
 function render(){
@@ -76,8 +76,9 @@ function render(){
   const ratio = s1.now / s1.then;
   const big = $('big'); big.replaceChildren(
     el('div', {class:'n'}, ratio >= 1.95 ? `${ratio.toFixed(1)} times` : `${ratio >= 1 ? 'Up' : 'Down'} ${Math.abs(Math.round(100*(ratio-1)))}%`),
-    el('p', {class:'what'}, `The first ${s1.families} families earn ${ratio >= 1.95 ? ratio.toFixed(1) + ' times as much' : ratio >= 1 ? 'more' : 'less'} each month after ${months} months in CII, even after taking rising prices into account.`),
-    el('p', {class:'detail'}, `Average monthly income went from ${fmt(s1.then, 'MWK')} (about ${usd(s1.then)}) in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')} (about ${usd(s1.now)}) in ${monthsText(s1.lastMonths)}. Both are in ${mLabel(MONEY.base)} prices.`));
+    el('p', {class:'what'}, `The first ${s1.families} families earn ${ratio >= 1.95 ? ratio.toFixed(1) + ' times as much' : ratio >= 1 ? 'more' : 'less'} each month after ${months} months in CII` +
+      (MONEY.mode === 'real' ? ', even after taking rising prices into account.' : MONEY.mode === 'usd' ? ', measured in US dollars.' : '. This is before adjusting for rising prices; choose "Adjusted for inflation" above for the fairer comparison.')),
+    el('p', {class:'detail'}, `Average monthly income went from ${fmt(s1.then, 'MWK')}${MONEY.mode === 'real' ? ` (about ${usd(s1.then)})` : ''} in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')}${MONEY.mode === 'real' ? ` (about ${usd(s1.now)})` : ''} in ${monthsText(s1.lastMonths)}, ${inPrices()}.`));
 
   // one card per round of families
   const cards = $('cards'); cards.replaceChildren();
@@ -100,7 +101,7 @@ function render(){
     if (m < 6) card.append(el('p', {class:'early'}, `These families joined ${m} months ago, so it is too early to judge change.`));
     cards.append(card);
   });
-  $('cardsSub').textContent = `Each group's first month compared with its latest month. Money is in ${mLabel(MONEY.base)} prices, so rising prices don't make families look better off than they are.`;
+  $('cardsSub').textContent = `Each group's first month compared with its latest month. Money is ${inPrices()}` + (MONEY.mode === 'real' ? ", so rising prices don't make families look better off than they are." : '.');
 
   // chart: income by months since joining
   const series = cs.map((c, si) => {
@@ -114,7 +115,7 @@ function render(){
   const wrap = $('chartWrap'); wrap.replaceChildren(); const panel = el('div', {class:'panel'}); wrap.append(panel);
   const W = wrap.clientWidth || 800;
   drawPlot(panel, series, {xs, top, step, ind:inc, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true});
-  $('chartSub').textContent = `Kwacha a month, in ${mLabel(MONEY.base)} prices. Each line starts in the month those families joined, so you can compare them at the same stage.`;
+  $('chartSub').textContent = `${MONEY.mode === 'usd' ? 'US dollars' : 'Kwacha'} a month, ${inPrices()}. Each line starts in the month those families joined, so you can compare them at the same stage.`;
   const t = el('table'), hr = el('tr'); hr.append(el('th', {}, 'Month in CII'), ...series.map(s => el('th', {}, s.name))); t.append(hr);
   xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, 'MWK') : '–')); }); t.append(tr); });
   $('tableBox').replaceChildren(t);
@@ -132,7 +133,7 @@ function render(){
 }
 document.addEventListener('click', e => { if (e.target.id === 'toggleTable'){ const box = $('tableBox'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
-load().then(render);
+load().then(() => { moneyBar(() => render()); render(); });
 </script>
 </body>
 </html>
