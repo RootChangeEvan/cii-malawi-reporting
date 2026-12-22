@@ -197,7 +197,7 @@ th:first-child,td:first-child{text-align:left} td{white-space:nowrap}
 .prose table{margin-bottom:12px} .prose td{white-space:normal}
 .ref{border:0;background:none;padding:0;color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fig{border-top:1px solid var(--grid);padding:14px 0} .fig h4{margin:0;font-size:16px} .fig .note{margin:2px 0 10px}
-.fig .panel{position:relative} .fig td{white-space:pre;font-size:12.5px;color:var(--text-secondary)} .fig td::first-line{font-size:15px;color:var(--text-primary)}
+.fig .panel{position:relative} .fig td{white-space:pre;font-size:12.5px;color:var(--text-secondary)} .fig td::first-line{font-size:15px;color:var(--text-primary)} .fig th,.fig td{padding-left:4px;padding-right:4px}
 .ins{background:var(--surface-1);border-radius:20px;padding:18px 20px;margin:0 0 14px} .card .ins{background:var(--surface-2);margin-top:16px}
 .ins-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .ins h3{font-size:18px;line-height:1.3;margin:10px 0 6px}
