@@ -57,3 +57,17 @@ Still to do:
 - Income by source is the average per earner in each family, across families that have that kind of income, as in the old reports.
 - Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows the count but no averages, and debt and income-by-source averages need at least 5 families with that debt or income.
 - Add `?test=1` to the address to include the test group.
+
+## Explore the Evidence (`explore.html`)
+The CII team asks questions in plain words, and Claude answers from the group figures and the insight log. Findings worth keeping are logged as New until a person keeps, edits or drops them. The log is given to Claude with every question, so later answers build on earlier ones.
+
+- **Who can use it:** each person has a private link, `explore.html#k=<token>`, from the `explore_access` table. It is separate from the journal links and never opens a family's journal. To turn a link off, set `active` to false.
+- **What Claude sees:** the files in `data/`, `dashboard_rows` (group-level only) and the insight log. Never families, names, phone numbers or single journals.
+- **Figures:** `supabase/functions/cii-explore/figures.js` does the sums, with the same rules as `cii-core.js`. Change them together, then run `node --test supabase/functions/cii-explore/figures.test.mjs`.
+- **What is saved:** every question and answer, with the figures behind it (`explore_questions`), and the insights (`insights`). None of it can be read with the publishable key, and none of it belongs in this public repository.
+
+### Setup
+1. Apply `db/005_explore.sql`. Load the first insights from the private seed file kept in the project folder.
+2. Deploy `supabase/functions/cii-explore` with JWT verification off (the function checks the private link itself).
+3. In Supabase, under Edge Functions > Secrets, add `ANTHROPIC_API_KEY`. Never put the key in this repository or in a page. Optional: `EXPLORE_MODEL` (default `claude-opus-5-6`) and `EXPLORE_DAILY_LIMIT` (questions a day for the whole team, default 100).
+4. Add a row to `explore_access` for each person and send them their link.

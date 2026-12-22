@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CII Malawi: explore the evidence</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06402b">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cii.css?v=3">
+</head>
+<body class="viz-root">
+<div class="shell">
+<div class="side"><div class="side-in">
+  <div class="brand">CII Malawi</div>
+  <nav aria-label="Pages"><a href="overview.html">Overview</a><a href="dashboard.html">Analysis</a><a href="explore.html" aria-current="page">Explore the Evidence</a></nav>
+  <div class="gl starters" id="sideStarters" role="group" aria-label="Questions to start with" hidden></div>
+</div></div>
+<main class="explore">
+  <h1>Explore the Evidence</h1>
+  <p class="secsub">Ask what the family journals show. Findings worth keeping go into the insight log, and later answers build on them.</p>
+
+  <section class="card" id="locked" hidden>
+    <h2>This page is for the CII team</h2>
+    <p class="plain" id="lockedText">Open it with the private link you were sent. You only need the link once on each device.</p>
+  </section>
+
+  <div id="app" hidden>
+    <div class="seg views" role="group" aria-label="Choose a view"><button type="button" data-view="ask">Ask a question</button><button type="button" data-view="log">Insight log <span id="newCount"></span></button></div>
+
+    <div id="askView">
+      <p class="banner" id="notReady" hidden>Questions aren't switched on yet: the Claude API key still has to be added in Supabase. The insight log works now.</p>
+      <section class="card" id="empty">
+        <h2>Where would you like to start?</h2>
+        <div id="starters"></div>
+      </section>
+      <div id="thread" aria-live="polite"></div>
+      <form class="askbar" id="askForm">
+        <label class="vh" for="q">Your question</label>
+        <textarea id="q" rows="1" maxlength="2000" placeholder="Ask a question"></textarea>
+        <button class="btn" id="send">Ask</button>
+      </form>
+      <p class="note">Answers are written by Claude from group figures only, so check them before you share them. Questions are saved for the team, so please don't type family names or phone numbers. <button class="link" id="restart" type="button" hidden>Start a new conversation</button></p>
+    </div>
+
+    <div id="logView" hidden>
+      <div class="filters"><label>Show<select id="logFilter"><option value="open">All except dropped</option><option value="New">New, to check</option><option value="Lead">Leads</option><option value="Confirmed">Confirmed</option><option value="Revised">Revised</option><option value="Dropped">Dropped</option></select></label></div>
+      <div id="log"></div>
+      <p class="note"><b>New</b> insights were written by Claude and need a person to check them. A <b>lead</b> is worth following up. <b>Confirmed</b> means new journals or families' answers back it up. <b>Revised</b> means it changed after a closer look. "How sure" is about the finding as worded, not whether CII caused it.</p>
+    </div>
+  </div>
+</main>
+</div>
+
+<script src="cii-core.js?v=3"></script>
+<script>
+const FN = CONFIG.SUPABASE_URL + '/functions/v1/cii-explore';
+const KEY = 'cii-explore-link';
+const STARTERS = [
+  ['The big picture', ['How are families doing now compared with when they joined?', 'What happens to income and savings after the last investment?']],
+  ['Compare groups', ['Which groups have grown the most, and what do they have in common?', 'Which groups may need a closer look right now?']],
+  ['Debt', ['Is debt becoming a problem for any group?', 'What happens to debt after each investment?']],
+  ['Test what we think', ['Which insights in the log are weakest, and what would settle them?', 'What should we ask families next, and why?']],
+];
+let token = '', insights = [], ready = false, busy = false, view = 'ask';
+const turns = [];   // {q, a, next, figures, logged:[no], error, status}
+
+/* ------------------------------------------------------------- service */
+async function call(body){
+  const r = await fetch(FN, {method:'POST', headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_KEY}, body:JSON.stringify({token, ...body})});
+  if (r.status === 401){ try { localStorage.removeItem(KEY); } catch(_){} const why = "This link isn't active any more. Ask Evan for a new one."; lock(why); throw new Error(why); }
+  return r;
+}
+async function callJson(body){ const r = await call(body), j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Try again in a minute.'); return j; }
+function lock(text){ $('app').hidden = $('sideStarters').hidden = true; $('locked').hidden = false; if (text) $('lockedText').textContent = text; }
+
+/* ------------------------------------------------------- answer as text
+   A small safe reader for the answer's formatting: every word goes in as text. */
+function inline(node, s){
+  s.split(/(\*\*[^*]+\*\*|\b[Ii]nsights? \d+\b)/).forEach(p => {
+    const no = /^[Ii]nsights? (\d+)$/.exec(p);
+    if (p.startsWith('**') && p.length > 4) node.append(el('b', {}, p.slice(2, -2)));
+    else if (no && insights.some(i => i.no === +no[1])) node.append(el('button', {type:'button', class:'ref', 'data-goto':no[1]}, p));
+    else node.append(document.createTextNode(p));
+  });
+  return node;
+}
+function prose(text){
+  const box = el('div', {class:'prose'}), lines = text.replace(/\r/g, '').split('\n'); let i = 0;
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  while (i < lines.length){
+    const l = lines[i];
+    if (!l.trim()){ i++; continue; }
+    if (/^\s*\|/.test(l) && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i+1] || '')){
+      const t = el('table'), hr = el('tr'); cells(l).forEach(c => hr.append(inline(el('th'), c))); t.append(hr); i += 2;
+      for (; i < lines.length && /^\s*\|/.test(lines[i]); i++){ const tr = el('tr'); cells(lines[i]).forEach(c => tr.append(inline(el('td'), c))); t.append(tr); }
+      const s = el('div', {class:'scroll'}); s.append(t); box.append(s); continue;
+    }
+    const h = /^#{1,6}\s+(.*)/.exec(l); if (h){ box.append(inline(el('h3'), h[1].replace(/\*\*/g, ''))); i++; continue; }
+    const li = /^\s*(?:[-*•]|(\d+)[.)])\s+/;
+    if (li.test(l)){
+      const list = el(li.exec(l)[1] ? 'ol' : 'ul');
+      for (; i < lines.length && li.test(lines[i]); i++) list.append(inline(el('li'), lines[i].replace(li, '')));
+      box.append(list); continue;
+    }
+    const p = []; for (; i < lines.length && lines[i].trim() && !li.test(lines[i]) && !/^\s*\||^#/.test(lines[i]); i++) p.push(lines[i].trim());
+    if (!p.length) p.push(lines[i++].trim());
+    box.append(inline(el('p'), p.join(' ')));
+  }
+  return box;
+}
+
+/* -------------------------------------------------- figures behind it */
+const word = s => String(s).replace(/\b(\d{4})-(\d{2})\b/g, m => mLabel(m));
+// "Jun 2023 to Aug 2023" reads as "Jun to Aug", then "2023" on its own line
+const months = s => word(s || '').replace(/ (\d{4}) to (\w+ \1)/, ' to $2').replace(/^(\w+ to \w+) (\d{4})$/, '$1\n$2');
+function val(v, f){ if (v == null) return '–'; return f.money === 'usd' ? '$' + v.toLocaleString('en') : f.money ? 'MK ' + v.toLocaleString('en') : f.unit === '%' ? Math.round(v) + '%' : v.toLocaleString('en'); }
+const signed = v => v == null ? '–' : (v > 0 ? '+' : '') + v;
+function table(head, rows){ const t = el('table'), h = el('tr'); head.forEach(c => h.append(el('th', {}, c))); t.append(h); rows.forEach(r => { const tr = el('tr'); r.forEach(c => tr.append(el('td', {}, c))); t.append(tr); }); const s = el('div', {class:'scroll'}); s.append(t); return s; }
+function figure(f){
+  const box = el('div', {class:'fig'}); box.append(el('h4', {}, f.label)); if (f.unit !== '%') box.append(el('p', {class:'note'}, word(f.unit)));
+  if (f.kind === 'series'){
+    const months = [...new Set(f.series.flatMap(s => s.points.map(p => p.month)))].sort();
+    const at = (s, m) => s.points.find(p => p.month === m)?.value;
+    const tab = table(['Month', ...f.series.map(s => s.name)], months.slice().reverse().map(m => [mLabel(m), ...f.series.map(s => val(at(s, m), f))]));
+    if (months.length >= 4 && f.series.length <= 4 && f.money !== 'usd'){
+      const holder = el('div', {class:'panel'}); box.append(holder);
+      const lg = el('div', {class:'legend'}); if (f.series.length > 1) f.series.forEach((s, i) => { const sp = el('span'), k = el('i'); k.style.background = COLORS[i]; sp.append(k, document.createTextNode(s.name)); lg.append(sp); }); holder.before(lg);
+      box.draw = () => {
+        if (holder.childNodes.length || !holder.clientWidth) return;
+        const ind = indOf(f.indicator), xs = []; for (let m = months[0]; m <= months.at(-1); m = mAdd(m, 1)) xs.push(m);
+        drawPlot(holder, f.series.map((s, i) => ({name:s.name, color:COLORS[i], pts:s.points.map(p => ({x:p.month, m:p.month, v:p.value}))})),
+          {xs, ...scaleFor(f.series.flatMap(s => s.points.map(p => p.value)), ind), ind, H:240, named:f.series.length > 1});
+      };
+      const d = el('details', {class:'more'}); d.append(el('summary', {}, 'Show the numbers'), tab); box.append(d);
+    } else box.append(tab);
+  } else if (f.kind === 'change'){
+    box.append(table(['', 'Before', 'After', 'Change'], f.rows.map(r => [r.families == null ? r.name : `${r.name}\n${r.families} families`, `${val(r.before, f)}\n${months(r.before_months)}`, `${val(r.after, f)}\n${months(r.after_months)}`,
+      f.money ? (r.change_percent == null ? '–' : signed(r.change_percent) + '%') : r.difference == null ? '–' : Math.abs(r.difference) < (f.unit === 'out of 10' || f.unit === 'people' ? 0.3 : 3) ? 'similar' : r.difference > 0 ? 'up' : 'down'])));
+    f.rows.filter(r => r.note).forEach(r => box.append(el('p', {class:'note'}, `${r.name}: ${r.note}.`)));
+  } else {
+    box.append(el('p', {class:'note'}, monthsText(f.months)), table(['', f.label, f.money ? `Compared with ${f.compared_with}` : 'Families', ...(f.money ? ['Families'] : [])],
+      f.rows.map(r => [r.name, val(r.value, f), ...(f.money ? [r.name === f.compared_with ? '–' : signed(r.percent_vs_compared) + '%'] : []), String(r.families)])));
+  }
+  return box;
+}
+
+/* ------------------------------------------------------------- insights */
+const TAGS = {New:'new', Lead:'', Confirmed:'g', Revised:'', Dropped:'n'};
+const PARTS = [['question', 'Question'], ['found', 'What we found'], ['evidence', 'Evidence'], ['would_change', 'What would confirm or change it']];
+function insightCard(i){
+  const c = el('article', {class:'ins', 'data-no':i.no}), h = el('div', {class:'ins-top'});
+  h.append(el('span', {class:'tag ' + TAGS[i.status]}, i.status === 'New' ? 'New, please check' : i.status), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${i.status === 'New' ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
+  c.append(h, el('h3', {}, i.title));
+  if (i.updates_no) c.append(el('p', {class:'note'}, `A suggested change to insight ${i.updates_no}. Keeping it updates that insight and leaves the old wording visible.`));
+  const body = el(i.status === 'New' ? 'div' : 'details', {class: i.status === 'New' ? '' : 'more'}); if (i.status !== 'New') body.append(el('summary', {}, 'Read the details'));
+  const dl = el('dl'); PARTS.forEach(([k, lab]) => dl.append(el('dt', {}, lab), el('dd', {}, i[k])));
+  if (i.linked.length){ const dd = el('dd'); i.linked.forEach((n, k) => { if (k) dd.append(', '); inline(dd, 'insight ' + n); }); dl.append(el('dt', {}, 'Linked'), dd); }
+  i.notes.forEach(n => dl.append(el('dt', {}, `Correction or note, ${n.date}${n.by ? ', ' + n.by : ''}`), el('dd', {}, n.text)));
+  body.append(dl); c.append(body);
+  const acts = el('div', {class:'acts'});
+  if (i.status === 'New') acts.append(el('button', {type:'button', class:'btn', 'data-act':'keep'}, i.updates_no ? 'Keep the change' : 'Keep as a lead'), el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit'), el('button', {type:'button', class:'link', 'data-act':'drop'}, 'Drop'));
+  else acts.append(el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit or change status'));
+  c.append(acts, el('p', {class:'err', role:'alert', hidden:''}));
+  return c;
+}
+function editForm(i){
+  const f = el('form', {class:'ins edit', 'data-no':i.no});
+  const field = (k, lab, v, rows) => { const l = el('label', {}, lab), t = el('textarea', {name:k, rows}); t.value = v; l.append(t); return l; };
+  f.append(field('title', 'Insight', i.title, 2), ...PARTS.map(([k, lab]) => field(k, lab, i[k], 3)));
+  const row = el('div', {class:'filters'}), pick = (k, lab, opts, v) => { const l = el('label', {}, lab), s = el('select', {name:k}); opts.forEach(([o, t]) => s.append(el('option', {value:o}, t))); s.value = v; l.append(s); return l; };
+  row.append(pick('how_sure', 'How sure', ['Low', 'Medium', 'High'].map(x => [x, x]), i.how_sure),
+    pick('status', 'Status', (i.updates_no ? ['New', 'Revised', 'Confirmed', 'Dropped'] : ['New', 'Lead', 'Confirmed', 'Revised', 'Dropped']).filter(s => s !== 'New' || i.status === 'New').map(x => [x, x]), i.status === 'New' ? (i.updates_no ? 'Revised' : 'Lead') : i.status));
+  f.append(row, field('note', i.status === 'New' ? 'Note (needed if you mark it confirmed)' : 'What changed, and why?', '', 2));
+  const acts = el('div', {class:'acts'}); acts.append(el('button', {class:'btn'}, 'Save'), el('button', {type:'button', class:'link', 'data-act':'cancel'}, 'Cancel'));
+  f.append(acts, el('p', {class:'err', role:'alert', hidden:''})); return f;
+}
+async function save(card, insight, note){
+  const err = card.querySelector('.err'); err.hidden = true; card.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { insights = (await callJson({action:'save_insight', no:+card.dataset.no, insight, note})).insights; renderLog(); renderThread(); }
+  catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
+}
+function renderLog(){
+  const n = insights.filter(i => i.status === 'New').length; $('newCount').textContent = n ? `(${n} new)` : '';
+  const f = $('logFilter').value, list = insights.filter(i => f === 'open' ? i.status !== 'Dropped' : i.status === f), box = $('log'); box.replaceChildren();
+  const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(insightCard)); };
+  group('New, to check', list.filter(i => i.status === 'New'));
+  [...new Set(list.map(i => i.theme))].forEach(t => group(t, list.filter(i => i.theme === t && i.status !== 'New')));
+  if (!list.length) box.append(el('p', {class:'card'}, insights.length ? 'Nothing here with that status.' : 'No insights yet. They appear here as you ask questions.'));
+}
+
+/* --------------------------------------------------------- conversation */
+function renderThread(){
+  const open = new Set([...document.querySelectorAll('#thread details.figs[open]')].map(d => d.dataset.t));
+  $('empty').hidden = turns.length > 0; $('sideStarters').hidden = !turns.length; $('restart').hidden = !turns.length;
+  $('thread').replaceChildren(...turns.map((t, k) => {
+    const box = el('section', {class:'turn'}); box.append(el('h2', {class:'asked'}, t.q));
+    const c = el('div', {class:'card'}); box.append(c);
+    if (t.error){ c.append(el('p', {class:'err', role:'alert'}, t.error), el('button', {type:'button', class:'link', 'data-retry':k}, 'Ask again')); return box; }
+    if (!t.a){ c.append(el('p', {class:'working'}, (t.status || 'Reading the evidence') + '…')); return box; }
+    c.append(prose(t.a));
+    if (t.figures.length){
+      const d = el('details', {class:'more figs', 'data-t':k}); d.append(el('summary', {}, 'See the figures behind this answer'));
+      const figs = t.figures.map(figure); d.append(...figs); d.addEventListener('toggle', () => { if (d.open) figs.forEach(f => f.draw?.()); });
+      if (open.has(String(k))) d.open = true; c.append(d);
+    }
+    t.logged.forEach(no => { const i = insights.find(x => x.no === no); if (i) c.append(i.status === 'New' ? insightCard(i) : inline(el('p', {class:'plain'}), `${i.status === 'Dropped' ? 'Dropped' : 'Saved'}: insight ${no}`)); });
+    if (k === turns.length - 1 && t.next.length){ const n = el('div', {class:'nexts'}); n.append(el('h3', {}, 'Where to look next'), ...t.next.map(q => /^ask families/i.test(q) ? el('p', {class:'fam'}, q) : el('button', {type:'button', class:'starter', 'data-q':q}, q))); c.append(n); }
+    return box;
+  }));
+}
+async function ask(q){
+  q = q.trim(); if (!q || busy) return;
+  busy = true; $('send').disabled = true; $('q').value = ''; grow();
+  const history = turns.filter(t => t.a).flatMap(t => [{role:'user', content:t.q}, {role:'assistant', content:t.a}]);
+  const t = {q, a:'', next:[], figures:[], logged:[]}; turns.push(t); setView('ask'); renderThread();
+  $('thread').lastElementChild.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  try {
+    const r = await call({action:'ask', question:q, history});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Something went wrong. Try again in a minute.');
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', done = false;
+    const line = l => { if (!l.trim()) return; const m = JSON.parse(l);
+      if (m.error) throw new Error(m.error);
+      if (m.status && m.status !== t.status){ t.status = m.status; const w = document.querySelector('.turn:last-child .working'); if (w) w.textContent = m.status + '…'; }
+      if (m.answer){ done = true; t.a = m.answer; t.next = m.next; t.figures = m.figures; t.logged = m.insights.map(i => i.no); insights.push(...m.insights); } };
+    for (;;){ const {value, done: end} = await rd.read(); buf += dec.decode(value || new Uint8Array(), {stream:!end}); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(line); if (end) break; }
+    line(buf); if (!done) throw new Error('The answer was cut off. Check your connection and ask again.');
+  } catch(e){ t.error = e instanceof TypeError ? 'The service could not be reached. Check your connection and ask again.' : e.message; }
+  busy = false; $('send').disabled = !ready; renderLog(); renderThread();
+}
+
+/* ---------------------------------------------------------------- page */
+function setView(v){ view = v; $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function grow(){ const q = $('q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 160) + 'px'; }
+function goTo(no){
+  setView('log'); const i = insights.find(x => x.no === +no); if (!i) return;
+  $('logFilter').value = i.status === 'Dropped' ? 'Dropped' : 'open'; renderLog();
+  const c = document.querySelector(`#log [data-no="${i.no}"]`); if (c){ const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'center'}); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.view) setView(b.dataset.view);
+  else if (b.dataset.q) ask(b.dataset.q);
+  else if (b.dataset.goto) goTo(b.dataset.goto);
+  else if (b.dataset.retry){ if (!busy) ask(turns.splice(+b.dataset.retry, 1)[0].q); }
+  else if (b.id === 'restart'){ if (!busy){ turns.length = 0; renderThread(); $('q').focus(); } }
+  else if (b.dataset.act){
+    const c = b.closest('.ins'), i = insights.find(x => x.no === +c.dataset.no);
+    if (b.dataset.act === 'edit') c.replaceWith(editForm(i));
+    else if (b.dataset.act === 'cancel') c.replaceWith(insightCard(i));
+    else save(c, {status: b.dataset.act === 'drop' ? 'Dropped' : i.updates_no ? 'Revised' : 'Lead'}, '');
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'askForm') return ask($('q').value);
+  const {note, ...insight} = Object.fromEntries(new FormData(e.target)); save(e.target, insight, note);
+});
+$('q').addEventListener('input', grow);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); ask($('q').value); } });
+$('logFilter').addEventListener('change', renderLog);
+{
+  const starter = q => el('button', {type:'button', class:'starter', 'data-q':q}, q);
+  STARTERS.forEach(([t, qs]) => { const g = el('div', {class:'sgroup'}); g.append(el('h3', {}, t), ...qs.map(starter)); $('starters').append(g); $('sideStarters').append(el('b', {}, t), ...qs.map(q => el('button', {type:'button', 'data-q':q}, q))); });
+}
+(async () => {
+  // the private link is explore.html#k=...; keep it on this device and take it out of the address bar
+  const m = /[#&]k=([\w-]+)/.exec(location.hash);
+  try { if (m) localStorage.setItem(KEY, m[1]); token = localStorage.getItem(KEY) || ''; } catch(_){}
+  if (m){ token = m[1]; history.replaceState(null, '', location.pathname + location.search); }
+  if (!token) return lock();
+  try {
+    const s = await callJson({action:'start'}); insights = s.insights; ready = s.ready;
+    $('app').hidden = false; $('notReady').hidden = ready;
+    document.querySelectorAll('[data-q], #send, #q').forEach(b => b.disabled = !ready);
+    setView('ask'); renderLog(); renderThread();
+  } catch(e){ lock(e instanceof TypeError ? 'The service could not be reached. Check your connection and reload the page.' : e.message); }
+})();
+</script>
+</body>
+</html>
