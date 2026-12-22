@@ -352,13 +352,13 @@ function renderAll(){
   const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
   b.hidden = false;
   b.textContent = liveError ? `Showing the 2023-2025 report figures only. New journals could not be loaded (${liveError}).`
-    : live.length ? `Figures to ${lastReport ? mLabel(lastReport) : ''} come from the group reports; later months come from the monthly journals.`
+    : live.length ? `Figures to ${lastReport ? mLabel(lastReport) : ''} come from the group reports; later months come from the monthly journals. "Since joining" adds a new month once at least three quarters of families have reported.`
     : `Showing figures from the 2023-2025 group reports (to ${mLabel(lastReport)}). New monthly journals will appear here as they come in.`;
   const noPrice = monthsWithoutPrices();
-  $('sources').textContent = 'Sources: CII Family Journal Reports, June 2023 to August 2025 (May to August 2025 read from report charts, so some indicators are missing for those months), and monthly family journals from the CII reporting form. ' +
+  $('sources').textContent = 'Sources: CII Family Journal Reports, June 2023 to August 2025 (May to August 2025 read from report charts, so some indicators are missing and the number of families for May, July and August is taken from June; November 2023 repeats October 2023 in the original records), and monthly family journals from the CII reporting form. ' +
     `Money adjusted for prices uses Malawi's national consumer price index (National Statistical Office), so every amount is shown in ${mLabel(MONEY.base)} prices. A few months of the index are worked out from year-on-year inflation or estimated between known months; see data/prices.json. US dollars use the official rate of each month (the kwacha was devalued 44% in Nov 2023). ` +
     (noPrice.length ? `No price index loaded yet for ${monthsText(noPrice)}, so those months use the latest index. ` : '') +
-    'Group figures only; any group-month with fewer than 5 journals shows the count but no averages.';
+    'Income by source is the average for families that have that kind of income, not all families. Group figures only; in new journals, any average that would cover fewer than 5 families is left out.';
 }
 document.addEventListener('change', e => {
   const id = e.target.id;

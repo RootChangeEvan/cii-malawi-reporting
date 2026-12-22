@@ -4,7 +4,10 @@
   "National Statistical Office of Malawi, monthly CPI releases (nsomalawi.mw)",
   "Bridgepath Capital, Malawi Monthly Economic Report, Nov 2025 (inflation and MWK/USD middle rates, Nov 2024 to Nov 2025)",
   "BNN Bloomberg, 9 Nov 2023: kwacha devalued 44% from 1,180.29 to 1,700 per dollar",
-  "take-profit.org (NSO CPI for Jun and Jul 2023)"
+  "take-profit.org (NSO CPI for Jun and Jul 2023)",
+  "National Statistical Office of Malawi, CPI reports Jan to Nov 2026 (year-on-year inflation)",
+  "Trading Economics, Malawi consumer price index, Aug to Oct 2026",
+  "Bridgepath Capital, Malawi Monthly Economic Report, Jul 2026 (inflation and MWK/USD middle rates, Jul 2025 to Jul 2026) and Nov 2026 (via allAfrica)"
  ],
  "months": {
   "2023-06": {
@@ -190,8 +193,74 @@
   "2025-12": {
    "cpi": 272.3,
    "cpi_note": "official",
+   "mwk_per_usd": 1749.0,
+   "usd_note": "official middle rate"
+  },
+  "2026-01": {
+   "cpi": 274.4,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (24.9%)",
+   "mwk_per_usd": 1749.55,
+   "usd_note": "official middle rate"
+  },
+  "2026-02": {
+   "cpi": 281.0,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (24.1%)",
+   "mwk_per_usd": 1750.45,
+   "usd_note": "official middle rate"
+  },
+  "2026-03": {
+   "cpi": 283.7,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (23.8%)",
+   "mwk_per_usd": 1750.37,
+   "usd_note": "official middle rate"
+  },
+  "2026-04": {
+   "cpi": 285.8,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (24.3%)",
+   "mwk_per_usd": 1749.68,
+   "usd_note": "official middle rate"
+  },
+  "2026-05": {
+   "cpi": 285.3,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (23.4%)",
+   "mwk_per_usd": 1749.46,
+   "usd_note": "official middle rate"
+  },
+  "2026-06": {
+   "cpi": 285.4,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (21.1%)",
+   "mwk_per_usd": 1749.93,
+   "usd_note": "official middle rate"
+  },
+  "2026-07": {
+   "cpi": 291.0,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (20.8%)",
+   "mwk_per_usd": 1750.55,
+   "usd_note": "official middle rate"
+  },
+  "2026-08": {
+   "cpi": 297.1,
+   "cpi_note": "official, as reported by Trading Economics",
    "mwk_per_usd": 1750,
-   "usd_note": "estimated: same as Nov 2025"
+   "usd_note": "estimated: official rate held near 1,750"
+  },
+  "2026-09": {
+   "cpi": 302.0,
+   "cpi_note": "official, as reported by Trading Economics",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750"
+  },
+  "2026-10": {
+   "cpi": 306.7,
+   "cpi_note": "official, as reported by Trading Economics",
+   "mwk_per_usd": 1750,
+   "usd_note": "estimated: official rate held near 1,750"
+  },
+  "2026-11": {
+   "cpi": 312.3,
+   "cpi_note": "worked out from the 2025 index and official year-on-year inflation (18.1%)",
+   "mwk_per_usd": 1750.07,
+   "usd_note": "official rate at the end of November 2026"
   }
  }
 }

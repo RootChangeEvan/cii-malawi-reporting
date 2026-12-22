@@ -41,14 +41,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid #3c9a78;border-color:t
 .link{background:none;border:0;color:var(--g);font:inherit;font-weight:600;padding:8px 0;text-decoration:underline}
 .del{background:none;border:0;color:var(--bad);font:inherit;font-size:14px}
 .err{color:var(--bad);font-size:14px;margin-top:6px}
-.q.bad{border-color:var(--bad)}
+.q.bad,.card.badcard{border-color:var(--bad)}
 .tot{background:var(--g2);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
 nav button{flex:1;max-width:270px;padding:14px;border-radius:12px;font:inherit;font-weight:600;border:1px solid var(--g)}
 .pri{background:var(--g);color:#fff}.sec{background:#fff;color:var(--g)}
 .fam{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 8px;width:100%;font:inherit;text-align:left;color:var(--ink)}
 .tag{font-size:12px;padding:3px 8px;border-radius:10px;background:#eee;color:#333;white-space:nowrap}
-.tag.sent{background:#d7efe2;color:#145236}.tag.wait{background:#fff0c9;color:var(--warn)}.tag.draft{background:#e3ecfb;color:#1d4a8a}
+.tag.sent{background:#d7efe2;color:#145236}.tag.wait{background:#fff0c9;color:var(--warn)}.tag.fix{background:#fdecea;color:var(--bad)}.tag.draft{background:#e3ecfb;color:#1d4a8a}
 .notice{border-radius:12px;padding:12px;margin:0 0 12px;background:#fff8e1;border:1px solid #f0d58a;font-size:14px}
 .ok{background:#e7f5ee;border-color:#9fd3b8}
 .big{font-size:44px;text-align:center;margin:20px 0 6px}
@@ -91,6 +91,9 @@ const T = {
   yes:['Yes','Inde'], no:['No','Ayi'],
   required:['Please answer this question.','Chonde yankhani funso ili.'],
   badnum:['Enter a number, 0 or more.','Lembani nambala, 0 kapena kupitirira.'],
+  badwhole:['Enter a whole number, 0 or more.','Lembani nambala yathunthu, 0 kapena kupitirira.'],
+  badage:['Enter the age in whole years, from 0 to 120. For a baby under 1, enter 0.','Lembani zaka zathunthu, kuyambira 0 mpaka 120. Mwana wosakwana chaka chimodzi, lembani 0.'],
+  fixperson:['Check the answers marked in red for each person.','Onani mayankho amene ali ndi zofiira pa munthu aliyense.'],
   why:['Why did you give that score? (optional)','Chifukwa chiyani mwapereka nambala imeneyi? (mwakufuna)'],
   mic:['Tip: tap the microphone on your keyboard to speak your answer.','Langizo: dinani maikolofoni pa kiyibodi kuti muyankhe ndi mawu.'],
   s0:['0 = not at all','0 = ayi konse'], s10:['10 = very','10 = kwambiri'],
@@ -101,7 +104,7 @@ const T = {
   firstOpen:['Open this link once with signal so the form can be saved on your phone.','Tsegulani linki iyi kamodzi muli ndi netiweki kuti fomu isungidwe pa foni yanu.'],
   yourFamilies:['Your families','Mabanja anu'],
   famHelp:['Tap a family to fill in or continue their journal for the month below.','Dinani banja kuti mulembe kapena kupitiriza zolemba zawo za mwezi uli pansipa.'],
-  st_sent:['Sent','Zatumizidwa'], st_wait:['Waiting for signal','Zikudikira netiweki'], st_draft:['Started','Zayambika'], st_none:['Not started','Sizinayambike'],
+  st_sent:['Sent','Zatumizidwa'], st_wait:['Waiting for signal','Zikudikira netiweki'], st_fix:['Needs fixing','Pakufunika kukonza'], st_draft:['Started','Zayambika'], st_none:['Not started','Sizinayambike'],
   coordinatorFor:['Coordinator','Wogwirizanitsa'],
   // start
   start:['Journal details','Zambiri za zolemba'],
@@ -127,7 +130,7 @@ const T = {
   incomeThisMonth:['Income this month (MK). Leave 0 if none.','Ndalama zimene wapeza mwezi uno (MK). Lembani 0 ngati palibe.'],
   inc_formal_emp:['Formal job','Ntchito yovomerezeka'], inc_informal_emp:['Casual work (ganyu)','Ganyu'],
   inc_formal_bus:['Registered business','Bizinesi yolembetsedwa'], inc_informal_bus:['Small business','Bizinesi yaying\'ono'],
-  totals:['Household','Banja'], people:['people','anthu'], totalIncome:['total income','ndalama zonse'],
+  income:['Income','Ndalama'], totals:['Household','Banja'], people:['people','anthu'], totalIncome:['total income','ndalama zonse'],
   // business
   business:['Family businesses','Mabizinesi a banja'],
   hasBusiness:['Does anyone in the family run a business, small business or trade?','Kodi wina m\'banja amachita bizinesi kapena malonda?'],
@@ -205,6 +208,10 @@ const T = {
   another:['Fill in another family','Lembani banja lina'], backList:['Back to my families','Bwererani ku mabanja anga'],
   newMonth:['Start a new journal','Yambani zolemba zatsopano'],
   outboxN:['journal(s) waiting for signal','zolemba zikudikira netiweki'],
+  rejectedN:['journal(s) could not be accepted. Tap the family marked "Needs fixing", check the answers and send again.','zolemba sizinalandiridwe. Dinani banja limene lili ndi "Pakufunika kukonza", onani mayankho ndi kutumizanso.'],
+  rejected:['This journal could not be accepted. It is still saved on this phone. Go back, check the answers and send it again. If it keeps happening, tell your CII coordinator.','Zolembazi sizinalandiridwe. Zikadali pa foni iyi. Bwererani, onani mayankho ndi kutumizanso. Ngati zikupitirira, uzani wogwirizanitsa wa CII.'],
+  openedSent:['These are the answers already sent. Change what is wrong and send again.','Awa ndi mayankho amene anatumizidwa kale. Sinthani zolakwika ndi kutumizanso.'],
+  noSentCopy:['The answers already sent could not be loaded on this phone. If you send again, fill in everything: the new journal replaces the old one.','Mayankho amene anatumizidwa kale sanapezeke pa foni iyi. Mukatumizanso, lembani zonse: zatsopano zidzalowa m\'malo mwa zakale.'],
   sendNow:['Try sending now','Yesani kutumiza tsopano'],
   demo:['Demo mode: not connected to the database. Journals are kept on this phone only.','Chiyeso: fomu siinalumikizidwe. Zolemba zikusungidwa pa foni iyi yokha.'],
 };
@@ -223,6 +230,7 @@ let roster = LS.get('roster', null);           // [{cohort, group_name, family_c
 let sentList = LS.get('sent', {});             // key family|month -> 'server' | iso time
 let drafts = LS.get('drafts', {});             // key -> journal object
 let outbox = LS.get('outbox', []);             // journal payloads waiting to send
+let sentCopies = LS.get('sentCopies', {});     // key -> answers of a sent journal, so it can be corrected offline
 let prefillCache = LS.get('prefill', {});      // family_code -> last journal data
 let cur = null;                                // current journal (object in drafts)
 let step = -1;                                 // -1 = family list / home
@@ -272,28 +280,65 @@ async function loadPrefill(fam){
         prefillCache[fam] = p; LS.set('prefill', prefillCache); return p; }
   catch(e){ return prefillCache[fam] || null; }
 }
+/* The answers of a journal already sent. The database has the newest version
+   (someone else may have replaced it); the copy on this phone is the fallback. */
+async function loadSent(fam, month){
+  const k = key(fam, month);
+  if (!DEMO && navigator.onLine){
+    try { const j = await rpc('journal_answers', {p_family_code: fam, p_token: token, p_month: month}); if (j) return fromServer(j); }
+    catch(e){ /* offline or not available: use this phone's copy */ }
+  }
+  return sentCopies[k] ? JSON.parse(JSON.stringify(sentCopies[k])) : null;
+}
+/* Database shape -> the shape the form edits. */
+function fromServer(j){
+  const d = {...j};
+  d.save_methods = ['save_bank','save_coop','save_group','save_home'].filter(k => j[k]);
+  d.investment_number = j.investment_number == null ? null : String(j.investment_number);
+  d.support = {}; (j.support || []).forEach(s => { (d.support[s.direction] = d.support[s.direction] || {})[s.source] = s; });
+  d.goals = {short:[], long:[]}; (j.goals || []).forEach(g => d.goals[g.horizon].push({goal:g.goal, action:g.action}));
+  return d;
+}
+/* Not a problem with this journal, so worth trying again: a timeout, a clash, too many
+   requests, or a service key problem. (A refused link is also a 401, with code 42501.) */
+const tryLater = e => [408, 409, 429].includes(e.status) || (e.status === 401 && !/42501/.test(e.body || ''));
 let flushing = false;
-async function flushOutbox(){
-  if (flushing || !outbox.length || !navigator.onLine) return;
+async function flushOutbox(retryRejected){
+  if (flushing || !outbox.some(p => !p.error || retryRejected === true) || !navigator.onLine) return;
   flushing = true;
   try {
-    for (const p of outbox.slice()){
+    // Send everything not yet rejected, including journals added while sending.
+    const tried = new Set(); let p;
+    while ((p = outbox.find(x => !tried.has(x.id) && (!x.error || retryRejected === true)))){
+      tried.add(p.id);
       try {
-        if (!DEMO) await rpc('submit_journal', {p});
+        const {error, ...body} = p;
+        if (!DEMO) await rpc('submit_journal', {p: body});
         else await new Promise(r => setTimeout(r, 600));
         outbox = outbox.filter(x => x.id !== p.id); LS.set('outbox', outbox);
-        sentList[key(p.family_code, p.period_month)] = new Date().toISOString(); LS.set('sent', sentList);
-        delete drafts[key(p.family_code, p.period_month)]; LS.set('drafts', drafts);
+        const k = key(p.family_code, p.period_month);
+        sentList[k] = new Date().toISOString(); LS.set('sent', sentList);
+        // Keep the draft if it was edited, or sent again, after this version.
+        if (drafts[k] && drafts[k].id === p.id){ keepSentCopy(k, drafts[k]); delete drafts[k]; LS.set('drafts', drafts); }
       } catch(e){
-        if (e.status && e.status >= 400 && e.status < 500){ p.error = e.body; LS.set('outbox', outbox); }  // rejected: keep, show
+        if (e.status >= 400 && e.status < 500 && !tryLater(e)){
+          p.error = e.body || 'HTTP ' + e.status; LS.set('outbox', outbox);   // rejected: keep it, show it, go on to the next
+          continue;
+        }
         break;  // network trouble: try again later
       }
     }
   } finally { flushing = false; renderNet(); if (step === -1 || step === 'done') render(); }
 }
+function keepSentCopy(k, d){
+  sentCopies[k] = d;
+  const months = recentMonths();
+  Object.keys(sentCopies).forEach(x => { if (!months.includes(x.split('|')[1])) delete sentCopies[x]; });
+  try { LS.set('sentCopies', sentCopies); } catch(e){ /* phone storage full: the database still has it */ }
+}
 window.addEventListener('online', () => { renderNet(); flushOutbox(); loadRoster(); });
 window.addEventListener('offline', renderNet);
-setInterval(flushOutbox, 30000);
+setInterval(() => flushOutbox(), 30000);
 
 /* ---------------------------------------------------------------- steps */
 // A field: {k, type, label, req, show(d), opts, help, why}
@@ -315,7 +360,7 @@ const STEPS = [
     {k:'savings_amount', type:'num', label:'savedQ', req:true, show:d => d.saves === true},
     {k:'save_methods', type:'multi', label:'howSave', opts:['save_bank','save_coop','save_group','save_home'], show:d => d.saves === true},
     {k:'sg_monthly_contribution', type:'num', label:'sgPay', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
-    {k:'sg_months', type:'num', label:'sgMonths', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
+    {k:'sg_months', type:'num', whole:true, label:'sgMonths', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
     {k:'sg_payout', type:'num', label:'sgPayout', show:d => d.saves === true && (d.save_methods||[]).includes('save_group')},
     {k:'sg_payout_use', type:'text', label:'sgUse', show:d => d.saves === true && (+d.sg_payout > 0)},
   ]},
@@ -360,7 +405,10 @@ function renderNet(){
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   const dm = document.getElementById('demo'); dm.hidden = !DEMO; dm.textContent = t('demo');
 }
-function save(){ if (cur){ cur.client_saved_at = new Date().toISOString(); drafts[key(cur.family_code, cur.period_month)] = cur; LS.set('drafts', drafts); } }
+function save(){ if (cur){
+  // Changing a journal that is already queued makes a new version, so sending the queued one can't clear the changes.
+  if (outbox.some(p => p.id === cur.id)) cur.id = uuid();
+  cur.client_saved_at = new Date().toISOString(); drafts[key(cur.family_code, cur.period_month)] = cur; LS.set('drafts', drafts); } }
 
 function render(){
   renderNet();
@@ -383,7 +431,11 @@ function render(){
   else if (s.custom === 'goals') h += renderGoals();
   else if (s.custom === 'review') h += renderReview();
   else h += s.fields.filter(f => !f.show || f.show(cur)).map(renderField).join('');
-  if (s.id === 'start' && (sentList[key(cur.family_code, cur.period_month)])) h += `<div class="notice">${t('already')}</div>`;
+  if (s.id === 'start'){
+    const k = key(cur.family_code, cur.period_month), bad = outbox.find(p => p.error && key(p.family_code, p.period_month) === k);
+    if (bad) h += `<div class="notice">${t('rejected')}</div>`;
+    if (sentList[k]) h += `<div class="notice">${t('already')} ${cur._fromSent ? t('openedSent') : cur._noSentCopy ? t('noSentCopy') : ''}</div>`;
+  }
   app.innerHTML = h;
   window.scrollTo(0, 0);
 }
@@ -435,7 +487,8 @@ function renderMembers(){
   if (errors.members) h += `<div class="err">${t(errors.members)}</div>`;
   m.forEach((x, i) => {
     const p = `members.${i}.`;
-    h += `<div class="card"><h3>${t('member')} ${i+1}${m.length > 1 ? `<button class="del" data-del="members.${i}">${t('remove')}</button>` : ''}</h3>
+    const bad = memberErrors(x);
+    h += `<div class="card${errors.members && bad.length ? ' badcard' : ''}"><h3>${t('member')} ${i+1}${m.length > 1 ? `<button class="del" data-del="members.${i}">${t('remove')}</button>` : ''}</h3>
       <div class="mini"><label>${t('relation')}</label><select data-path="${p}relation"><option value=""></option>${
         ['main_contact','spouse','child','grandchild','parent','sibling','other_relative','other'].map(r => `<option value="${r}"${x.relation===r?' selected':''}>${t('rel_'+r)}</option>`).join('')}</select>
       <label>${t('sex')}</label>${optsHTML(p+'sex', ['female','male'], x.sex, t)}
@@ -443,10 +496,18 @@ function renderMembers(){
       <div><label>${t('education')}</label><select data-path="${p}education"><option value=""></option>${
         ['under_school_age','none','nursery','primary','secondary','technical'].map(r => `<option value="${r}"${x.education===r?' selected':''}>${t('ed_'+r)}</option>`).join('')}</select></div></div>
       <label>${t('incomeThisMonth')}</label>
-      <div class="row2">${['formal_emp','informal_emp','formal_bus','informal_bus'].map(k => `<div><label>${t('inc_'+k)}</label>${numHTML(p+'income_'+k, x['income_'+k], t('inc_'+k))}</div>`).join('')}</div></div></div>`;
+      <div class="row2">${['formal_emp','informal_emp','formal_bus','informal_bus'].map(k => `<div><label>${t('inc_'+k)}</label>${numHTML(p+'income_'+k, x['income_'+k], t('inc_'+k))}</div>`).join('')}</div></div>${errors.members ? bad.map(b => `<div class="err">${b}</div>`).join('') : ''}</div>`;
   });
   if (m.length < 15) h += `<button class="link" data-add="members">${t('addMember')}</button>`;
   return h;
+}
+/* What is wrong with one household member's answers (messages to show). */
+function memberErrors(x){
+  const out = [];
+  if (!x.sex) out.push(`${t('sex')}: ${t('required')}`);
+  if (!okNum(x.age, true, 120)) out.push(t('badage'));
+  if (['formal_emp','informal_emp','formal_bus','informal_bus'].some(k => !okNum(x['income_'+k]))) out.push(`${t('income')}: ${t('badnum')}`);
+  return out;
 }
 function renderBusinesses(){
   const b = cur.businesses && cur.businesses.length ? cur.businesses : (cur.businesses = [{}]);
@@ -459,13 +520,14 @@ function renderBusinesses(){
       <label>${t('bizSat')}</label>${scoreHTML(p+'satisfaction', x.satisfaction)}
       <label>${t('why')}</label>${textHTML(p+'satisfaction_why', x.satisfaction_why)}</div></div>`;
   });
+  if (errors.businesses) h += `<div class="err">${t(errors.businesses)}</div>`;
   if (b.length < 4) h += `<button class="link" data-add="businesses">${t('addBiz')}</button>`;
   return h;
 }
 function renderSupport(s){
   cur.support = cur.support || {};
   const box = cur.support[s.dir] = cur.support[s.dir] || {};
-  let h = `<div class="q"><div class="opts">` + s.sources.map(src =>
+  let h = (errors.support ? `<div class="err">${t(errors.support)}</div>` : '') + `<div class="q"><div class="opts">` + s.sources.map(src =>
     `<button type="button" class="opt${box[src] ? ' on' : ''}" data-sup="${s.dir}.${src}">${t('src_'+src)}</button>`).join('') + `</div></div>`;
   s.sources.filter(src => box[src]).forEach(src => {
     const x = box[src], p = `support.${s.dir}.${src}.`;
@@ -516,7 +578,9 @@ function renderHome(){
   if (!token && !DEMO) { app.innerHTML = `<div class="notice">${t('nolink')}</div>`; return; }
   if (!roster) { app.innerHTML = `<div class="notice">${navigator.onLine ? '…' : t('firstOpen')}</div>`; return; }
   if (!roster.length) { app.innerHTML = `<div class="notice">${t('badlink')}</div>`; return; }
-  if (outbox.length) h += `<div class="notice">${outbox.length} ${t('outboxN')}${navigator.onLine ? ` <button class="link" id="sendnow">${t('sendNow')}</button>` : ''}</div>`;
+  const rejected = outbox.filter(p => p.error).length, waiting = outbox.length - rejected;
+  if (waiting) h += `<div class="notice">${waiting} ${t('outboxN')}${navigator.onLine ? ` <button class="link" id="sendnow">${t('sendNow')}</button>` : ''}</div>`;
+  if (rejected) h += `<div class="notice">${rejected} ${t('rejectedN')}</div>`;
   const months = recentMonths();
   if (!months.includes(listMonth)) listMonth = months[1];
   if (isCoord()){
@@ -529,14 +593,15 @@ function renderHome(){
   roster.forEach(r => {
     if (isCoord() && r.group_name !== lastGroup){ h += `<div class="sub" style="margin:14px 0 6px;font-weight:600">${t('group')}: ${esc(r.group_name)}</div>`; lastGroup = r.group_name; }
     const k = key(r.family_code, listMonth);
-    const st = outbox.some(p => key(p.family_code, p.period_month) === k) ? 'wait' : sentList[k] ? 'sent' : drafts[k] ? 'draft' : 'none';
+    const queued = outbox.find(p => key(p.family_code, p.period_month) === k);
+    const st = queued ? (queued.error ? 'fix' : 'wait') : sentList[k] ? 'sent' : drafts[k] ? 'draft' : 'none';
     h += `<button class="fam" data-open="${esc(r.family_code)}"><span><b>${esc(r.family_code)}</b>${isCoord() ? '' : ' · ' + esc(r.group_name)}</span><span class="tag ${st}">${t('st_'+st)}</span></button>`;
   });
   app.innerHTML = h;
 }
 function renderDone(){
-  const waiting = outbox.some(p => p.id === cur.id);
-  app.innerHTML = `<div class="big">${waiting ? '⏳' : '✓'}</div><p class="center"><b>${t(waiting ? 'savedPhone' : 'sentOk')}</b></p>
+  const queued = outbox.find(p => p.id === cur.id);
+  app.innerHTML = `<div class="big">${!queued ? '✓' : queued.error ? '⚠️' : '⏳'}</div><p class="center"><b>${t(!queued ? 'sentOk' : queued.error ? 'rejected' : 'savedPhone')}</b></p>
     <div class="center" style="margin-top:20px"><button class="opt on" id="home" style="max-width:320px;width:100%">${t(isCoord() ? 'backList' : 'newMonth')}</button></div>`;
 }
 
@@ -547,6 +612,13 @@ async function openJournal(fam){
   else {
     cur = {id: uuid(), family_code: fam, period_month: listMonth, language: lang,
            filled_by_role: isCoord() ? 'coordinator' : 'family', client_started_at: new Date().toISOString()};
+    const sent = sentList[k] ? await loadSent(fam, listMonth) : null;
+    if (sent){
+      const {id, family_code, period_month, language, client_started_at, ...answers} = sent;
+      Object.assign(cur, answers, {_fromSent:true, _prefilled:false, _noSentCopy:false});
+      errors = {}; step = 0; save(); return render();
+    }
+    if (sentList[k]) cur._noSentCopy = true;
     const pf = await loadPrefill(fam);
     if (pf && pf.members && pf.members.length){
       cur.members = pf.members.map(m => ({relation:m.relation, sex:m.sex, age:m.age, education:m.education}));
@@ -570,18 +642,25 @@ function setPath(path, val){
   o[ks[ks.length-1]] = val;
 }
 
-function validate(){
+/* Blank is fine; otherwise a number from 0 to max, whole if asked. */
+function okNum(v, whole, max = 1e12){
+  if (v == null || v === '') return true;
+  const n = +v; return n >= 0 && n < max + (whole ? 1 : 0) && (!whole || Number.isInteger(n));
+}
+function validate(at = step){
   errors = {};
-  const s = STEPS[step];
+  const s = STEPS[at];
   if (s.fields) s.fields.forEach(f => {
     if (f.show && !f.show(cur)) return;
     const v = cur[f.k];
     if (f.req && (v == null || v === '' || (Array.isArray(v) && !v.length))) errors[f.k] = 'required';
-    if (f.type === 'num' && v != null && v !== '' && !(+v >= 0)) errors[f.k] = 'badnum';
+    if (f.type === 'num' && !okNum(v, f.whole, f.whole ? 1000 : undefined)) errors[f.k] = f.whole ? 'badwhole' : 'badnum';
+    if (f.type === 'businesses' && (v || []).some(b => !okNum(b.income) || !okNum(b.employees, true, 1000))) errors[f.k] = (v || []).some(b => !okNum(b.income)) ? 'badnum' : 'badwhole';
   });
   if (s.custom === 'members'){
-    if (!cur.members || !cur.members.length || cur.members.some(m => !m.sex)) errors.members = 'required';
+    if (!cur.members || !cur.members.length || cur.members.some(m => memberErrors(m).length)) errors.members = 'fixperson';
   }
+  if (s.custom === 'support' && Object.values((cur.support || {})[s.dir] || {}).some(x => x && !okNum(x.amount))) errors.support = 'badnum';
   return !Object.keys(errors).length;
 }
 
@@ -630,10 +709,13 @@ function buildPayload(){
   };
 }
 function submit(){
+  // Check every step again: older drafts and answers loaded from the database skip the Next button.
+  for (let i = 0; i < STEPS.length - 1; i++) if (!validate(i)){ step = i; return showErrors(); }
+  // A new id for every version sent, so a correction is never taken for a repeat of the first send.
+  cur.id = uuid(); save();
   const p = buildPayload();
   outbox = outbox.filter(x => !(x.family_code === p.family_code && x.period_month === p.period_month));
   outbox.push(p); LS.set('outbox', outbox);
-  save();
   step = 'done'; render();
   flushOutbox();
 }
@@ -645,7 +727,7 @@ document.querySelector('.lang').addEventListener('click', e => {
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open) return openJournal(b.dataset.open);
-  if (b.id === 'sendnow') return flushOutbox();
+  if (b.id === 'sendnow') return flushOutbox(true);
   if (b.id === 'home') { cur = null; step = -1; return render(); }
   if (b.dataset.path === '_listMonth') { listMonth = b.dataset.v; LS.set('listMonth', listMonth); return render(); }
   if (b.dataset.path){
@@ -670,9 +752,10 @@ app.addEventListener('input', e => {
   }
 });
 app.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.path){ setPath(el.dataset.path, el.value || null); save(); } });
+function showErrors(){ render(); const first = app.querySelector('.bad,.badcard,.err'); if (first) first.scrollIntoView({block:'center'}); }
 document.getElementById('back').onclick = () => { if (step === 0) { step = -1; } else step--; errors = {}; render(); };
 document.getElementById('next').onclick = () => {
-  if (!validate()) { render(); const first = app.querySelector('.bad,.err'); if (first) first.scrollIntoView({block:'center'}); return; }
+  if (!validate()) return showErrors();
   if (step === STEPS.length - 1) return submit();
   step++; render();
 };
@@ -680,7 +763,7 @@ document.getElementById('next').onclick = () => {
 /* ---------------------------------------------------------------- start */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
-loadRoster().then(() => { if (step === -1) render(); flushOutbox(); });
+loadRoster().then(() => { if (step === -1) render(); flushOutbox(true); });
 </script>
 </body>
 </html>
