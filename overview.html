@@ -127,45 +127,72 @@ function render(){
         `Families were not chosen at random for each round, so this is a fair comparison but not proof that CII caused the difference.`));
   }
 
-  // Change since joining, for the first families (lower on the page)
+  // Windows used below. "Start" = a round's first three months. "Latest" =
+  // its months that fall in the newest round's first three months, so every
+  // round is measured in the same months (newest round: its last month).
+  const monthsOf = c => [...new Set(ROWS.filter(COHORT(c)).map(r => r.month))].sort();
+  const newFirst3 = monthsOf(cNew).slice(0, 3);
+  const win = c => {
+    const ms = monthsOf(c), start = ms.slice(0, 3);
+    if (c === cNew) return {start: ms.slice(0, 1), latest: ms.slice(-1)};
+    const overlap = ms.filter(m => newFirst3.includes(m));
+    return {start, latest: overlap.length ? overlap : ms.slice(-3)};
+  };
+  // value of an indicator for a round over some months, in a given money view
+  const valIn = (mode, c, ms, ind) => { const keep = MONEY.mode; MONEY.mode = mode; const v = combine(ROWS.filter(r => r.cohort === c && ms.includes(r.month)), ind); MONEY.mode = keep; return v; };
+
+  // The first families, two years on (lower on the page). Always after inflation.
   {
-    const c1 = cs[0], s1 = sinceJoining(COHORT(c1), inc);
-    const months = mDiff(s1.firstMonths[0], s1.lastMonths[s1.lastMonths.length-1]) + 1, ratio = s1.now / s1.then;
-    const box = $('change'); box.replaceChildren(
-      el('h2', {}, 'How much has income changed since the first families joined?'),
-      el('p', {}, `The first ${s1.families} families' average monthly income went from ${fmt(s1.then, 'MWK')} in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')} in ${monthsText(s1.lastMonths)}, ${inPrices()}: ` +
-        (ratio >= 1.95 ? `${ratio.toFixed(1)} times as much` : `${ratio >= 1 ? 'up' : 'down'} ${Math.abs(Math.round(100*(ratio-1)))}%`) + ` after ${months} months.`),
-      el('p', {class:'note'}, `This shows how much income changed, not how much CII changed it. Families who joined a year later already started with much higher incomes, which points to changes in the economy or in who joined. The income questions in the journal also changed in May 2024, and one group lifts the first families' average. The comparison at the top of the page is the fairer test.`));
+    const c1 = cs[0], w = win(c1);
+    const then = valIn('real', c1, w.start, inc), now = valIn('real', c1, w.latest, inc), ratio = now / then;
+    const vsNew = Math.round(100*(valIn('real', c1, w.latest, inc) / valIn('real', cNew, w.latest, inc) - 1));
+    const years = Math.round((mDiff(w.start[0], w.latest[w.latest.length-1]) + 1) / 12);
+    const yearsWord = ['','One','Two','Three','Four','Five'][years] || String(years);
+    const times = ratio >= 1.75 && ratio < 2.25 ? 'about twice' : ratio >= 2.25 ? `about ${ratio.toFixed(1)} times` : `${Math.round(100*(ratio-1))}% higher than`;
+    const famC1 = sinceJoining(COHORT(c1), inc).families;
+    const base = mLabel(MONEY.base); const keep = MONEY.mode; MONEY.mode = 'real';
+    const fThen = fmt(then, 'MWK'), fNow = fmt(now, 'MWK'); MONEY.mode = keep;
+    $('change').replaceChildren(
+      el('h2', {}, `The first families, ${yearsWord.toLowerCase()} years on`),
+      el('p', {}, `${yearsWord} years after joining, the first families' income was ${times} what it was when they started, after inflation, and ${vsNew}% higher than families just joining.`),
+      el('p', {class:'note'}, `The ${famC1} families who joined in ${mLabel(w.start[0])}. Average monthly income in ${base} prices: ${fThen} in their first three months (${monthsText(w.start)}) and ${fNow} in ${monthsText(w.latest)}, ${ratio.toFixed(1)} times as much. ` +
+        `The ${vsNew}% compares them with the families who joined in ${mLabel(monthsOf(cNew)[0])}, in ${monthsText(w.latest)}. ` +
+        `Income rose in all four groups, by very different amounts, and the latest figures cover only ${w.latest.length} months. It isn't all due to CII: families just joining in ${monthsOf(cNew)[0].slice(0,4)} also earned far more than the first families did when they started.`));
   }
 
   // one card per round of families
   const cards = $('cards'); cards.replaceChildren();
   cs.forEach((c, si) => {
-    const s = sinceJoining(COHORT(c), inc);
+    const s = sinceJoining(COHORT(c), inc), w = win(c);
     const m = mDiff(s.firstMonths[0], s.lastMonths[s.lastMonths.length-1]) + 1;
     const card = el('div', {class:'sj'});
     const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(`Joined ${mLabel(firstOf(c))}`));
-    card.append(h, el('div', {class:'meta'}, `${s.families} families in ${groupsOf(c).length} groups · ${m} months of journals`));
+    card.append(h, el('div', {class:'meta'}, `${s.families} families in ${groupsOf(c).length} groups · ${m} months of journals · start ${monthsText(w.start)}, latest ${monthsText(w.latest)}`));
     const lastM = s.lastMonths[s.lastMonths.length-1], paid = paidBy(c, lastM);
     if (paid.total) card.append(el('div', {class:'paid'}, `Each family had received $${paid.total.toLocaleString('en')} from CII by ${mLabel(lastM)}` + (paid.investments ? `: $${paid.report.toLocaleString('en')} for sending monthly journals and $${paid.investment.toLocaleString('en')} as ${paid.investments === 1 ? 'an investment' : paid.investments + ' investments'}.` : ' for sending monthly journals.' + (investmentMonths(c).length ? ` Their first investment was planned for ${mLabel(investmentMonths(c)[0].m)}.` : ''))));
     const dl = el('dl');
     [['avg_income','Monthly income'],['avg_savings','Monthly savings'],['pct_debt','Families with debt'],['biz_people','Business owners per 100 families']].forEach(([k, lab]) => {
       const ind = indOf(k);
-      // business was only recorded to Apr 2025: compare with the last month that has it
-      const x = k === 'biz_people' ? sinceJoining(r => COHORT(c)(r) && (r.ppl_informal_bus != null || r.ppl_formal_bus != null), ind) : sinceJoining(COHORT(c), ind);
-      if (k === 'biz_people' && x.now == null){ dl.append(el('dt', {}, lab), el('dd', {class:'n-t', style:'font-size:12px'}, 'Not recorded yet')); return; }
-      if (k === 'biz_people') lab += ` (to ${monthsText(x.lastMonths)})`;
+      let then, now;
+      if (k === 'biz_people'){
+        // only recorded to Apr 2025: first three months against the last three that have it
+        const ms = monthsOf(c).filter(mm => ROWS.some(r => r.cohort === c && r.month === mm && (r.ppl_informal_bus != null || r.ppl_formal_bus != null)));
+        if (!ms.length){ dl.append(el('dt', {}, lab), el('dd', {class:'n-t', style:'font-size:12px'}, 'Not recorded yet')); return; }
+        then = valIn('real', c, ms.slice(0, 3), ind); now = valIn('real', c, ms.slice(-3), ind); lab += ` (to ${mLabel(ms[ms.length-1])})`;
+      } else { then = valIn('real', c, w.start, ind); now = valIn('real', c, w.latest, ind); }
       // public page: no verdict on debt (borrowing can be for a business), or for families too new to judge
       const neutral = k === 'pct_debt' || m < 6;
-      const ch = describeChange(neutral ? {...ind, good:null} : ind, x.then, x.now, {times:true, none:'No earlier figure'});
-      const dd = el('dd'); dd.append(el('b', {}, fmt(x.now, ind.unit)), el('span', {class: ch.cls + '-t'}, ch.cls === 'n' ? ch.text : ind.unit === 'MWK' ? `${ch.text} (was ${fmt(x.then, ind.unit)})` : ch.text));
+      const ch = describeChange(neutral ? {...ind, good:null} : ind, then, now, {times:true, none:'No earlier figure'});
+      const shown = ind.unit === 'MWK' ? valIn(MONEY.mode, c, w.latest, ind) : now;
+      const extra = ch.cls === 'n' || ind.unit !== 'MWK' ? '' : MONEY.mode === 'real' ? ` (was ${fmt(then, 'MWK')})` : ' after inflation';
+      const dd = el('dd'); dd.append(el('b', {}, fmt(shown, ind.unit)), el('span', {class: ch.cls + '-t'}, ch.text + extra));
       dl.append(el('dt', {}, lab), dd);
     });
     card.append(dl);
     if (m < 6) card.append(el('p', {class:'early'}, `These families joined ${m} months ago, so it is too early to judge change.`));
     cards.append(card);
   });
-  $('cardsSub').textContent = `Each group's first month compared with its latest month. Money is ${inPrices()}` + (MONEY.mode === 'real' ? ", so rising prices don't make families look better off than they are." : '.');
+  $('cardsSub').textContent = `Each round's first three months compared with its latest months, which are the same months for every round. Changes are after inflation. Amounts shown are ${inPrices()}.`;
 
   // chart: income by months since joining
   const cind = indOf(SHOW[show].k);
