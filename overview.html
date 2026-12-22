@@ -37,6 +37,8 @@ main{max-width:980px}
   <p class="secsub" id="cardsSub"></p>
   <div class="since" id="cards"></div>
 
+  <section class="card" id="change"></section>
+
   <section class="card">
     <h2 id="chartTitle">Average monthly income since joining</h2>
     <div class="filters" style="margin:8px 0">
@@ -91,15 +93,48 @@ function render(){
   if (noPrice.length && MONEY.mode !== 'nominal') warn.push(`Prices and exchange rates for ${monthsText(noPrice)} are not loaded yet, so amounts for ${noPrice.length === 1 ? 'that month' : 'those months'} use the latest ones we have and may look too high.`);
   $('warn').hidden = !warn.length; $('warn').textContent = warn.join(' ');
 
-  // headline: the longest-running round of families
-  const c1 = cs[0], inc = indOf('avg_income'), s1 = sinceJoining(COHORT(c1), inc);
-  const months = mDiff(s1.firstMonths[0], s1.lastMonths[s1.lastMonths.length-1]) + 1;
-  const ratio = s1.now / s1.then;
-  const big = $('big'); big.replaceChildren(
-    el('div', {class:'n'}, ratio >= 1.95 ? `${ratio.toFixed(1)} times` : `${ratio >= 1 ? 'Up' : 'Down'} ${Math.abs(Math.round(100*(ratio-1)))}%`),
-    el('p', {class:'what'}, `The first ${s1.families} families earn ${ratio >= 1.95 ? ratio.toFixed(1) + ' times as much' : ratio >= 1 ? 'more' : 'less'} each month after ${months} months in CII` +
-      (MONEY.mode === 'real' ? ', even after taking rising prices into account.' : MONEY.mode === 'usd' ? ', measured in US dollars.' : '. This is before adjusting for rising prices; choose "Adjusted for inflation" above for the fairer comparison.')),
-    el('p', {class:'detail'}, `Average monthly income went from ${fmt(s1.then, 'MWK')}${MONEY.mode === 'real' ? ` (about ${usd(s1.then)})` : ''} in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')}${MONEY.mode === 'real' ? ` (about ${usd(s1.now)})` : ''} in ${monthsText(s1.lastMonths)}, ${inPrices()}.`));
+  // Headline: families a year into CII against families just joining, in the
+  // same months. Both face the same prices and season, so the comparison is
+  // the same in every money view.
+  const inc = indOf('avg_income'), sav = indOf('avg_savings');
+  const firstOf2 = c => ROWS.find(r => r.cohort === c).month;
+  const cNew = cs[cs.length-1], newStart = firstOf2(cNew);
+  const cYear = cs.find(c => Math.abs(mDiff(firstOf2(c), newStart) - 12) <= 1);
+  const big = $('big'); big.replaceChildren();
+  if (cYear != null){
+    const ms = [...new Set(ROWS.filter(COHORT(cNew)).map(r => r.month))].sort().slice(0, 3)
+      .filter(m => ROWS.some(r => r.cohort === cYear && r.month === m));
+    const pick = c => ROWS.filter(r => r.cohort === c && ms.includes(r.month));
+    // same months for both, so actual kwacha is the fair unit; the headline then reads the same in every money view
+    const keep = MONEY.mode; MONEY.mode = 'nominal';
+    const cmp = ind => { const a = combine(pick(cYear), ind), b = combine(pick(cNew), ind); return {a, b, pct: Math.round(100*(a/b - 1)), fa: fmt(a, 'MWK'), fb: fmt(b, 'MWK')}; };
+    const I = cmp(inc), S = cmp(sav);
+    // first cohort's lead over the same new families, in the months both reported
+    const c1 = cs[0], ms1 = ms.filter(m => ROWS.some(r => r.cohort === c1 && r.month === m));
+    const lead1 = c1 !== cYear && ms1.length ? Math.round(100*(combine(ROWS.filter(r => r.cohort === c1 && ms1.includes(r.month)), inc) / combine(ROWS.filter(r => r.cohort === cNew && ms1.includes(r.month)), inc) - 1)) : null;
+    MONEY.mode = keep;
+    const about = Math.round((I.pct + S.pct) / 2 / 5) * 5;
+    const fy = ROWS.filter(COHORT(cYear)), fn = ROWS.filter(COHORT(cNew));
+    const famY = sinceJoining(COHORT(cYear), inc).families, famN = sinceJoining(COHORT(cNew), inc).families;
+    big.append(
+      el('div', {class:'n'}, `About ${about}% more`),
+      el('p', {class:'what'}, `A year after joining, CII families earned and saved about ${about}% more than families in similar areas.`),
+      el('p', {class:'detail'}, `This compares the ${famY} families who joined in ${mLabel(fy[0].month)} with the ${famN} families who were just joining CII in ${monthsText(ms)}, in the same months, so both faced the same prices. ` +
+        `Average monthly income: ${I.fa} against ${I.fb} (${I.pct}% more). Average monthly savings: ${S.fa} against ${S.fb} (${S.pct}% more). These are actual kwacha, which is fair here because both groups are measured in the same months. ` +
+        (lead1 != null ? `The first families' income lead over the same new families was smaller: ${lead1}% in ${monthsText(ms1)}. ` : '') +
+        `Families were not chosen at random for each round, so this is a fair comparison but not proof that CII caused the difference.`));
+  }
+
+  // Change since joining, for the first families (lower on the page)
+  {
+    const c1 = cs[0], s1 = sinceJoining(COHORT(c1), inc);
+    const months = mDiff(s1.firstMonths[0], s1.lastMonths[s1.lastMonths.length-1]) + 1, ratio = s1.now / s1.then;
+    const box = $('change'); box.replaceChildren(
+      el('h2', {}, 'How much has income changed since the first families joined?'),
+      el('p', {}, `The first ${s1.families} families' average monthly income went from ${fmt(s1.then, 'MWK')} in ${monthsText(s1.firstMonths)} to ${fmt(s1.now, 'MWK')} in ${monthsText(s1.lastMonths)}, ${inPrices()}: ` +
+        (ratio >= 1.95 ? `${ratio.toFixed(1)} times as much` : `${ratio >= 1 ? 'up' : 'down'} ${Math.abs(Math.round(100*(ratio-1)))}%`) + ` after ${months} months.`),
+      el('p', {class:'note'}, `This shows how much income changed, not how much CII changed it. Families who joined a year later already started with much higher incomes, which points to changes in the economy or in who joined. The income questions in the journal also changed in May 2024, and one group lifts the first families' average. The comparison at the top of the page is the fairer test.`));
+  }
 
   // one card per round of families
   const cards = $('cards'); cards.replaceChildren();
