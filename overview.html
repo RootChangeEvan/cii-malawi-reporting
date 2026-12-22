@@ -122,7 +122,7 @@ function render(){
       el('p', {class:'detail'}, `This compares the ${famY} families who joined in ${mLabel(fy[0].month)} with the ${famN} families who were just joining CII in ${monthsText(ms)}, in the same months, so both faced the same prices. ` +
         `Average monthly income: ${I.fa} against ${I.fb} (${I.pct}% more). Average monthly savings: ${S.fa} against ${S.fb} (${S.pct}% more). These are actual kwacha, which is fair here because both groups are measured in the same months. ` +
         (() => { const inv = investmentMonths(cYear).filter(v => v.m <= ms[ms.length-1]);
-          return inv.length ? `By then the families who joined in ${mLabel(fy[0].month)} had received their ${inv.length === 1 ? 'investment' : inv.length + ' investments'} (the last in ${mLabel(inv[inv.length-1].m)}), while the new families had not yet received one. Both groups were paid $25 a month for their journals, so the gap is not the monthly payment. ` : ''; })() +
+          return inv.length ? `By then the families who joined in ${mLabel(fy[0].month)} had received their ${inv.length === 1 ? 'investment' : inv.length + ' investments'} (the last in ${mLabel(inv[inv.length-1].m)}), while the new families had not yet received one. Both groups were paid $25 a month for their journals. ` : ''; })() +
         (lead1 != null ? `The first families' income lead over the same new families was smaller: ${lead1}% in ${monthsText(ms1)}. ` : '') +
         `Families were not chosen at random for each round, so this is a fair comparison but not proof that CII caused the difference.`));
   }
