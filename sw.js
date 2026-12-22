@@ -1,6 +1,6 @@
 // CII Family Journal - offline support.
 // Caches the form so it opens with no signal. Bump VERSION when index.html changes.
-const VERSION = 'cii-form-v2';
+const VERSION = 'cii-form-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const HOME = new URL('./', self.location).pathname;
 const isForm = url => url.pathname === HOME || url.pathname === HOME + 'index.html';

@@ -1,7 +1,7 @@
 # Malawi CII reporting system: stage 1 (form and database)
 
 Files:
-- `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 12 KB when compressed.
+- `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 18 KB when compressed.
 - `sw.js`, `manifest.webmanifest`, `icon.svg`: these let the form open with no signal and be added to a phone's home screen.
 - `db/001_schema.sql`, then `db/002_dashboard_rows.sql`, then `db/003_review_fixes.sql`: the database for a new Supabase project, kept separate from STAR.
 
@@ -39,7 +39,8 @@ Still to do:
 ## Dashboard pages
 - `overview.html` is the Overview, for funders and the public. It shows change since joining for each round of families, in prices adjusted for inflation, one income chart and notes on the numbers. Its intro is built from the data; add a sentence on what CII gives families, and a family story (with consent) where the page marks it.
 - `dashboard.html` is the Analysis page, for the Root Change team. Details below.
-- `cii-core.js` and `cii.css` are shared by both pages.
+- `cii-core.js` and `cii.css` are shared by both pages. When either changes, raise the `?v=` number where the pages load it, so nobody gets a new page with an old stylesheet.
+- Look: dark green `#06402b` and yellow `#ffc93c`, rounded cards, Figtree (kept in `fonts/`, open licence, so no outside font service is used). The form uses the phone's own font to stay light. Its styles are inside `index.html`.
 
 ### Prices and events (update these by hand)
 - `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
