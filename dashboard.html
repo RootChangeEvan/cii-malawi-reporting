@@ -80,7 +80,7 @@
 
   <section class="card">
     <h2>Key indicators together</h2>
-    <p class="sub">Income, savings and debt side by side for the same selection, each on its own scale, so you can see whether they move together.</p>
+    <p class="sub">Income, savings, debt burden and families with debt side by side for the same selection, each on its own scale, so you can see whether they move together.</p>
     <div class="legend" id="legend4"></div>
     <div class="multi four" id="four"></div>
     <ul class="evkey" id="evKey4"></ul>
@@ -91,11 +91,12 @@
 </main>
 </div>
 
-<script src="cii-core.js?v=2"></script>
+<script src="cii-core.js?v=3"></script>
 <script>
 const HEALTH_ALL = IND.filter(i => i.good != null).map(i => i.k);
 const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', layout:'auto', cmp:'3', table:false,
-  cols:['avg_income','avg_savings','pct_debt','avg_debt','income_satisfaction']};
+  cols:['avg_income','avg_savings','debt_burden','pct_debt','income_satisfaction']};
+{ const q = new URLSearchParams(location.search).get('ind'); if (q && indOf(q)) state.ind = q; }   // e.g. ?ind=debt_burden
 const phone = () => matchMedia('(max-width:640px)').matches;
 
 /* --------------------------------------------------------------- scope */
@@ -175,8 +176,8 @@ function buildStrip(){
 }
 
 /* ---------------------------------------------------------- since joining */
-const SINCE = ['avg_income','avg_savings','pct_debt','avg_debt'];
-const SHORT = {avg_income:'Monthly income', avg_savings:'Monthly savings', pct_debt:'Families with debt', avg_debt:'Debt, families with debt'};
+const SINCE = ['avg_income','avg_savings','debt_burden','pct_debt'];
+const SHORT = {avg_income:'Monthly income', avg_savings:'Monthly savings', debt_burden:'Debt burden', pct_debt:'Families with debt', avg_debt:'Debt, families with debt'};
 function renderSince(){
   const [, hi] = monthBounds();
   const box = $('since'); box.replaceChildren();
@@ -247,7 +248,7 @@ function renderTiles(){
   };
   metric('avg_income', true);
   tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}`, null);
-  metric('avg_savings'); metric('pct_debt'); metric('income_satisfaction');
+  metric('avg_savings'); metric('debt_burden'); metric('pct_debt'); metric('income_satisfaction');
 }
 
 /* ---------------------------------------------------------------- chart */
@@ -402,6 +403,7 @@ function renderAll(){
   $('sources').textContent = 'Sources: CII Family Journal Reports, June 2023 to August 2025 (May to August 2025 read from report charts, so some indicators are missing and the number of families for May, July and August is taken from June; November 2023 repeats October 2023 in the original records), and monthly family journals from the CII reporting form. ' +
     `Money adjusted for prices uses Malawi's national consumer price index (National Statistical Office), so every amount is shown in ${mLabel(MONEY.base)} prices. A few months of the index are worked out from year-on-year inflation or estimated between known months; see data/prices.json. US dollars use the official rate of each month (the kwacha was devalued 44% in Nov 2023). ` +
     (noPrice.length ? `No price index loaded yet for ${monthsText(noPrice)}, so those months use the latest index. ` : '') +
+    "Debt burden is everything families owe (families with no debt count as owing nothing) divided by everything they earn in a month; group months with no debt amount (Namahiya, Jun to Aug 2025, whose report reused another group's chart) are left out. Families owing more than a month's income is counted from the individual journals, so the old records give it only from June 2023 to April 2025. " +
     'Income by source is the average for families that have that kind of income, not all families. Group figures only; in new journals, any average that would cover fewer than 5 families is left out.';
 }
 document.addEventListener('change', e => {

@@ -13,12 +13,16 @@ const CONFIG = {
 const INCLUDE_TEST = new URLSearchParams(location.search).get('test') === '1';
 
 /* Indicators. kind: how groups combine. 'mean' = weighted by families,
-   'debtmean' = weighted by families with debt, 'share' = numerator / families. */
+   'debtmean' = weighted by families with debt, 'share' = numerator / families
+   (or / the 'base' field), 'burden' = all debt owed / all monthly income, so
+   "44" means families owe MK 44 for every MK 100 they earn in a month. */
 const IND = [
   {k:'avg_income', label:'Average monthly income', unit:'MWK', kind:'mean', good:'up'},
   {k:'avg_savings', label:'Average monthly savings', unit:'MWK', kind:'mean', good:'up'},
   {k:'pct_saving', label:'Families saving', unit:'%', kind:'share', num:'families_saving', good:'up'},
+  {k:'debt_burden', label:"Debt burden: debt as % of a month's income", unit:'burden', kind:'burden', good:'down'},
   {k:'pct_debt', label:'Families with debt', unit:'%', kind:'share', num:'families_with_debt', good:'down'},
+  {k:'pct_debt_over', label:"Families owing more than a month's income", unit:'%', kind:'share', num:'families_debt_over_income', base:'debt_over_base', good:'down'},
   {k:'avg_debt', label:'Average debt (families with debt)', unit:'MWK', kind:'debtmean', good:'down'},
   {k:'biz_people', label:'Business owners per 100 families', unit:'per100', kind:'rate', nums:['ppl_informal_bus','ppl_formal_bus'], good:'up'},
   {k:'income_satisfaction', label:'Income satisfaction', unit:'0-10', kind:'mean', good:'up'},
@@ -56,7 +60,7 @@ const mDiff = (a, b) => (+b.slice(0,4) - +a.slice(0,4))*12 + (+b.slice(5,7) - +a
 function fmt(v, unit){
   if (v == null || isNaN(v)) return '–';
   if (unit === 'MWK') return MONEY.mode === 'usd' ? '$' + Math.round(v).toLocaleString('en') : 'MK ' + Math.round(v).toLocaleString('en');
-  if (unit === '%') return Math.round(v) + '%';
+  if (unit === '%' || unit === 'burden') return Math.round(v) + '%';
   if (unit === 'per100') return String(Math.round(v));
   if (unit === '0-10') return v.toFixed(1);
   return (Math.round(v*10)/10).toLocaleString('en');
@@ -64,11 +68,11 @@ function fmt(v, unit){
 function compact(v, unit){
   if (unit === 'MWK' && MONEY.mode === 'usd') return '$' + Math.round(v);
   if (unit === 'MWK') return v >= 1000 ? (v/1000).toLocaleString('en',{maximumFractionDigits:0}) + 'K' : String(Math.round(v));
-  if (unit === '%') return Math.round(v) + '%';
+  if (unit === '%' || unit === 'burden') return Math.round(v) + '%';
   return String(Math.round(v*10)/10);
 }
 function unitName(unit){
-  if (unit !== 'MWK') return unit === 'per100' ? 'people running a business, per 100 families' : unit === '%' ? 'share of families' : unit === '0-10' ? 'score out of 10' : unit;
+  if (unit !== 'MWK') return unit === 'burden' ? "MK owed for every MK 100 earned in a month" : unit === 'per100' ? 'people running a business, per 100 families' : unit === '%' ? 'share of families' : unit === '0-10' ? 'score out of 10' : unit;
   return MONEY.mode === 'usd' ? 'US dollars' : MONEY.mode === 'real' ? `kwacha, in ${mLabel(MONEY.base)} prices` : 'kwacha, as reported';
 }
 function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
@@ -127,6 +131,7 @@ async function load(){
     const live = await r.json();
     live.forEach(x => {
       x.month = x.month.slice(0,7);
+      if (x.families_debt_over_income != null) x.debt_over_base = x.families;
       if (!ROWS.some(o => o.source === 'reports' && o.group_name === x.group_name && o.month === x.month)) ROWS.push(x);   // published report figures stay
     });
   } catch(e){ liveError = e.message; }
@@ -146,12 +151,13 @@ function combine(rows, ind){
   const f = r => ind.unit === 'MWK' ? moneyFactor(r.month) : 1;
   for (const r of rows){
     if (ind.kind === 'rate'){ if (ind.nums.every(n => r[n] == null) || !r.families) continue; num += ind.nums.reduce((t,n) => t + (r[n]||0), 0); den += r.families; continue; }
-    if (ind.kind === 'share'){ if (r[ind.num] == null || !r.families) continue; num += r[ind.num]; den += r.families; }
+    if (ind.kind === 'burden'){ if (r.avg_debt == null || r.avg_income == null || !r.families) continue; num += (r.families_with_debt||0)*r.avg_debt*moneyFactor(r.month); den += r.families*r.avg_income*moneyFactor(r.month); continue; }
+    if (ind.kind === 'share'){ const b = ind.base ? r[ind.base] : r.families; if (r[ind.num] == null || !b) continue; num += r[ind.num]; den += b; }
     else if (ind.kind === 'debtmean'){ const w = r.families_with_debt; if (r[ind.k] == null || !w) continue; num += r[ind.k]*f(r)*w; den += w; }
     else { const w = r.families; if (r[ind.k] == null || !w) continue; num += r[ind.k]*f(r)*w; den += w; }
   }
   if (!den) return null;
-  return ind.kind === 'share' || ind.kind === 'rate' ? 100*num/den : num/den;
+  return ind.kind === 'share' || ind.kind === 'rate' || ind.kind === 'burden' ? 100*num/den : num/den;
 }
 const cohortName = c => c === 20 ? 'Test group' : 'Cohort ' + c;
 const cohorts = () => [...new Set(ROWS.map(r => r.cohort))].sort((a,b) => a-b);
@@ -178,13 +184,14 @@ const monthsText = ms => !ms.length ? '' : ms.length === 1 ? mLabel(ms[0]) : `${
 function describeChange(ind, before, now, opts={}){
   if (before == null || now == null || before === 0) return {cls:'n', text: opts.none || 'No comparison'};
   const diff = now - before, pct = 100*diff/Math.abs(before);
-  const flat = ind.unit === '%' || ind.unit === 'per100' ? Math.abs(diff) < 3 : ind.unit === '0-10' ? Math.abs(diff) < 0.3 : Math.abs(pct) <= (opts.flatPct ?? 5);
+  const flat = ind.unit === '%' || ind.unit === 'per100' || ind.unit === 'burden' ? Math.abs(diff) < 3 : ind.unit === '0-10' ? Math.abs(diff) < 0.3 : Math.abs(pct) <= (opts.flatPct ?? 5);
   const good = ind.good == null || flat ? 'f' : (diff > 0) === (ind.good === 'up') ? 'g' : 'd';
   const word = diff > 0 ? 'up' : 'down';
   let size;
   if (opts.fromTo) size = `${word} from ${fmt(before, ind.unit)}${ind.unit === '%' ? ' of families' : ''}`;
   else if (ind.unit === '%') size = `${word} from ${Math.round(before)}%`;
   else if (ind.unit === 'per100') size = `${word} from ${Math.round(before)}`;
+  else if (ind.unit === 'burden') size = `${word} from ${Math.round(before)}%`;
   else if (ind.unit === '0-10') size = `${word} from ${before.toFixed(1)}`;
   else if (opts.times && now/before >= 1.95) size = `${(now/before).toFixed(1)} times as much`;
   else size = `${word} ${Math.abs(Math.round(pct))}%`;
