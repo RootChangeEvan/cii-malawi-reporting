@@ -202,9 +202,11 @@ function drawPlot(panel, series, o){
   svg.setAttribute('aria-label', `${ind.label} chart. Numbers are in the table.`);
   const tip = el('div', {class:'tip'});
   panel.append(svg, tip);
-  const endText = s => (o.named ? s.name + ' ' : '') + compact(s.pts[s.pts.length-1].v, ind.unit);
+  const endText = s => (o.named ? s.name + ' · ' : '') + compact(s.pts[s.pts.length-1].v, ind.unit);
   const longest = Math.max(...series.map(s => endText(s).length));
-  const m = {l:48, r: Math.min(W*0.3, 14 + longest*7.2), t:22, b:30};
+  const m = {l:48, r: Math.min(W*0.3, 16 + longest*7.4), t:22, b:30};
+  // where there is room, a marker says what it is instead of showing a number (see evKey)
+  const wordy = W >= 560 && (o.events || []).length > 0 && o.events.every(e => e.text);
   const xi = new Map(xs.map((x,i) => [x,i]));
   const X = i => m.l + (xs.length === 1 ? (W-m.l-m.r)/2 : i*(W-m.l-m.r)/(xs.length-1));
   // event markers: a numbered circle each; markers that would touch go on a new row
@@ -218,6 +220,7 @@ function drawPlot(panel, series, o){
     else if (e.type === 'investment') svg.append(svgEl('line', {x1:X(e.i), x2:X(e.i), y1:m.t, y2:H-m.b, stroke:'var(--brand)', 'stroke-width':1.5, opacity:0.7}));
     else svg.append(svgEl('line', {x1:X(e.i), x2:X(e.i), y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, 'stroke-dasharray':'3 3'}));
     const k = marks.find(q => q.e === e), cx = k.cx, cy = 11 + 18*k.row;
+    if (wordy){ const t = svgEl('text', {x:cx, y:16, 'text-anchor':'middle', class:'tick'}); t.textContent = e.text; svg.append(t); return; }
     svg.append(svgEl('circle', {cx, cy, r:8, fill: e.type === 'investment' ? 'var(--wash)' : 'var(--surface-1)', stroke: e.type === 'investment' ? 'var(--brand)' : 'var(--axis)', 'stroke-width':1}));
     const t = svgEl('text', {x:cx, y:cy+4, 'text-anchor':'middle', class:'tick'}); t.style.fontSize = '11px'; t.style.fill = 'var(--text-primary)'; t.textContent = e.n; svg.append(t);
   });
@@ -232,7 +235,7 @@ function drawPlot(panel, series, o){
   series.forEach(s => {
     let d = '', prev = null;
     s.pts.forEach(p => { const i = xi.get(p.x); if (i == null) return; d += (prev != null && i === prev + 1 ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(p.v).toFixed(1); prev = i; });
-    svg.append(svgEl('path', {d, fill:'none', stroke:s.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+    svg.append(svgEl('path', {d, fill:'none', stroke:s.color, 'stroke-width':3, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
     s.pts.forEach((p, k) => { const i = xi.get(p.x); const lone = !s.pts.some((q, j) => j !== k && Math.abs(xi.get(q.x) - i) === 1);
       if (lone) svg.append(svgEl('circle', {cx:X(i), cy:Y(p.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2})); });
     const lp = s.pts[s.pts.length-1]; const li = xi.get(lp.x);
@@ -240,10 +243,10 @@ function drawPlot(panel, series, o){
     labels.push({y:Y(lp.v), x:X(li), text:endText(s)});
   });
   labels.sort((a,b) => a.y - b.y);
-  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 14) labels[i].y = labels[i-1].y + 14;
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 16) labels[i].y = labels[i-1].y + 16;
   const over = labels.length ? labels[labels.length-1].y - (H - m.b - 4) : 0;
   if (over > 0) labels.forEach(l => l.y -= over);
-  labels.forEach(l => { l.y = Math.max(m.t - 6, l.y); const t = svgEl('text', {x:l.x + 8, y:l.y + 4, class:'tick'}); t.style.fill = 'var(--text-primary)'; t.textContent = l.text; svg.append(t); });
+  labels.forEach(l => { l.y = Math.max(m.t - 6, l.y); const t = svgEl('text', {x:l.x + 10, y:l.y + 4, class:'endlab'}); t.textContent = l.text; svg.append(t); });
   // crosshair + tooltip
   const cross = svgEl('line', {y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, visibility:'hidden'}); svg.append(cross);
   const hit = svgEl('rect', {x:m.l, y:0, width:W-m.l-m.r, height:H-m.b, fill:'transparent', tabindex:0}); svg.append(hit);
@@ -272,7 +275,7 @@ function scaleFor(vals, ind){
   const step = niceStep(vmax/4); return {step, top: Math.ceil(vmax/step - 1e-9)*step || 1};
 }
 
-/* Money switch: a bar under the header on both pages. onChange re-renders. */
+/* Money switch, drawn inside 'box' on both pages. onChange re-renders. */
 const MONEY_OPTS = [
   ['real', 'Adjusted for inflation'],
   ['nominal', 'Actual amounts'],
@@ -283,7 +286,7 @@ function moneyNote(){
     : MONEY.mode === 'nominal' ? 'Amounts are in kwacha exactly as families reported them. Prices rose a lot, so older amounts are not directly comparable.'
     : 'Amounts are in US dollars at the official rate of each month. The kwacha lost value against the dollar, especially in Nov 2023.';
 }
-function moneyBar(onChange){
+function moneyBar(box, onChange){
   const bar = el('div', {class:'moneybar', role:'group', 'aria-label':'How to show money'});
   const draw = () => {
     const seg = el('span', {class:'seg'});
@@ -295,7 +298,7 @@ function moneyBar(onChange){
     draw(); onChange(); });
   try { const s = localStorage.getItem('cii-money'); if (s && MONEY_OPTS.some(o => o[0] === s)) MONEY.mode = s; } catch(_){}
   draw();
-  document.querySelector('header').after(bar);
+  box.replaceWith(bar);
 }
 
 /* Payments received per family (US dollars) by a cohort from joining up to

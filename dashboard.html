@@ -4,36 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CII Malawi: analysis</title>
-<link rel="stylesheet" href="cii.css">
+<meta name="theme-color" content="#06402b">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cii.css?v=2">
 </head>
 <body class="viz-root">
-<header>
-  <div>
-    <h1>CII Malawi: analysis</h1>
-    <p>Monthly family journals · group results for the Root Change team</p>
-  </div>
+<div class="shell">
+<div class="side"><div class="side-in">
+  <div class="brand">CII Malawi</div>
   <nav aria-label="Pages"><a href="overview.html">Overview</a><a href="dashboard.html" aria-current="page">Analysis</a></nav>
-</header>
+  <div class="gl" id="groupList" role="group" aria-label="Choose a cohort or group"></div>
+</div></div>
 <main>
-  <details class="filt" id="filtBox" open>
-    <summary>Filters and settings</summary>
+  <h1 id="pageTitle">Analysis</h1>
+  <div id="money"></div>
+  <div id="banner" class="banner" hidden></div>
+
+  <details class="filt phoneonly" id="filtBox">
+    <summary>Choose groups and months</summary>
     <div class="filters" role="group" aria-label="Filters">
       <label>Cohort<select id="fCohort"></select></label>
       <label>Group<select id="fGroup"></select></label>
-      <label>Time<span class="seg" id="fRange"><button data-r="all">All time</button><button data-r="12">Last 12 months</button><button data-r="custom">Custom</button></span></label>
-      <label id="customFrom" hidden>From<select id="fFrom"></select></label>
-      <label id="customTo" hidden>To<select id="fTo"></select></label>
+      <label>From<select id="fFrom"></select></label>
+      <label>To<select id="fTo"></select></label>
     </div>
   </details>
-  <div id="banner" class="banner" hidden></div>
+  <section class="card stripcard" aria-label="Months shown">
+    <div class="strip-top"><span id="stripText" aria-live="polite"></span><span class="seg" id="fRange"><button data-r="all">All time</button><button data-r="12">Last 12 months</button></span></div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <h2 class="sec" style="margin-top:0">Latest month</h2>
+  <p class="period" id="period"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>How each group is doing</h2>
+    <p class="sub" id="healthSub"></p>
+    <div class="filters" style="margin-bottom:8px">
+      <label>Compare with<span class="seg" id="fCmp"><button data-c="1">Last month</button><button data-c="3">3 months before</button><button data-c="12">A year before</button><button data-c="join">When they joined</button></span></label>
+    </div>
+    <div class="scroll" id="health"></div>
+    <details class="more"><summary>Choose the columns</summary>
+    <div class="chips" id="cols" role="group" aria-label="Columns to show"></div>
+    </details>
+    <div class="key" aria-label="How to read the table">
+      <span><b class="tag g">✓ Better</b> good for families, such as more income or savings, or less debt</span>
+      <span><b class="tag d">✗ Worse</b> bad for families, such as less income or more debt</span>
+      <span><b class="tag">= Same</b> little or no change</span>
+      <span><b class="n">No comparison</b> no figure for the earlier month</span>
+    </div>
+    <p class="note">Under each figure is how it changed. For money, the percent it went up or down. For shares of families, the earlier share: "up from 33%" means 33% of families then and the figure shown now. For debt, going up is worse.</p>
+  </section>
 
   <h2 class="sec">Since joining CII</h2>
   <p class="secsub" id="sinceSub"></p>
   <div class="since" id="since"></div>
-
-  <h2 class="sec">Latest month</h2>
-  <p class="period" id="period"></p>
-  <div class="tiles" id="tiles"></div>
 
   <section class="card">
     <h2>Trends</h2>
@@ -59,28 +86,12 @@
     <ul class="evkey" id="evKey4"></ul>
   </section>
 
-  <section class="card">
-    <h2>How each group is doing</h2>
-    <p class="sub" id="healthSub"></p>
-    <div class="filters" style="margin-bottom:8px">
-      <label>Compare with<span class="seg" id="fCmp"><button data-c="1">Last month</button><button data-c="3">3 months before</button><button data-c="12">A year before</button><button data-c="join">When they joined</button></span></label>
-    </div>
-    <div class="chips" id="cols" role="group" aria-label="Columns to show"></div>
-    <div class="key" aria-label="How to read the table">
-      <span><b class="g">✓ Better</b> good for families, such as more income or savings, or less debt</span>
-      <span><b class="d">✗ Worse</b> bad for families, such as less income or more debt</span>
-      <span><b class="f">= Same</b> little or no change</span>
-      <span><b class="n">No comparison</b> no figure for the earlier month</span>
-    </div>
-    <div class="scroll" id="health"></div>
-    <p class="note">Under each figure is how it changed. For money, the percent it went up or down. For shares of families, the earlier share: "up from 33%" means 33% of families then and the figure shown now. For debt, going up is worse.</p>
-  </section>
-
   <p><button class="btn" id="csv">Download the numbers (CSV)</button></p>
   <p class="note" id="sources"></p>
 </main>
+</div>
 
-<script src="cii-core.js"></script>
+<script src="cii-core.js?v=2"></script>
 <script>
 const HEALTH_ALL = IND.filter(i => i.good != null).map(i => i.k);
 const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', layout:'auto', cmp:'3', table:false,
@@ -128,13 +139,39 @@ function buildFilters(){
   const ms = allMonths();
   for (const id of ['fFrom','fTo']) $(id).replaceChildren(...ms.map(m => el('option', {value:m}, mLabel(m))));
   if (!state.from) { state.from = ms[0]; state.to = ms[ms.length-1]; }
-  $('fFrom').value = state.from; $('fTo').value = state.to;
+  { const [lo, hi] = monthBounds(); $('fFrom').value = lo; $('fTo').value = hi; }
   $('fInd').replaceChildren(...IND.map(i => el('option', {value:i.k}, i.label)));
   $('fInd').value = state.ind;
   const on = (sel, key, val) => document.querySelectorAll(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset[key] === val));
   on('#fRange','r',state.range); on('#fAxis','a',state.axis); on('#fLayout','l',state.layout); on('#fCmp','c',state.cmp);
-  $('customFrom').hidden = $('customTo').hidden = state.range !== 'custom';
+  buildSide(); buildStrip();
   $('cols').replaceChildren(...HEALTH_ALL.map(k => { const lb = el('label'); const cb = el('input', {type:'checkbox', 'data-col':k}); cb.checked = state.cols.includes(k); lb.append(cb, document.createTextNode(indOf(k).label)); return lb; }));
+}
+
+/* Side menu: every cohort and group, one tap each (selects do this on a phone). */
+function buildSide(){
+  const btn = (text, cohort, group, cls) => { const on = String(state.cohort) === String(cohort) && state.group === group;
+    const b = el('button', {type:'button', 'data-cohort':cohort, 'data-group':group, 'aria-pressed':String(on), class:cls || ''}); b.append(document.createTextNode(text)); return b; };
+  const box = $('groupList'), out = [btn('All groups', 'all', 'all', 'c')];
+  cohorts().forEach((c, i) => { const h = btn(cohortName(c), c, 'all', 'c'); const dot = el('i'); dot.style.background = COLORS[i % 4]; h.prepend(dot); out.push(h, ...groupsOf(c).map(g => btn(g, c, g))); });
+  const focus = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+  box.replaceChildren(...out);
+  if (focus) box.querySelector(`button[data-cohort="${focus.cohort}"][data-group="${focus.group}"]`)?.focus();
+  $('pageTitle').textContent = state.group !== 'all' ? `${state.group} (${cohortName(ROWS.find(r => r.group_name === state.group)?.cohort)})` : state.cohort === 'all' ? 'All groups' : cohortName(+state.cohort);
+}
+/* Month strip: click a first month, then a last month. */
+let pickFrom = null;
+function buildStrip(){
+  const box = $('strip'), ms = allMonths(), [lo, hi] = pickFrom ? [pickFrom, pickFrom] : monthBounds(), out = [];
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.m : null, left = box.scrollLeft, first = !box.childNodes.length;
+  ms.forEach((m, i) => {
+    if (i === 0 || m.slice(5) === '01') out.push(el('span', {style:`grid-column:${i+1} / span 3`}, m.slice(0,4)));
+    const isIn = m >= lo && m <= hi;
+    out.push(el('button', {type:'button', 'data-m':m, style:`grid-column:${i+1}`, 'aria-label':mLabel(m), 'aria-pressed':String(isIn), class:[isIn && 'in', m === lo && 'a', m === hi && 'z'].filter(Boolean).join(' ')}, MON[+m.slice(5)-1]));
+  });
+  box.replaceChildren(...out); box.scrollLeft = first ? box.scrollWidth : left;
+  if (had) box.querySelector(`button[data-m="${had}"]`)?.focus();
+  $('stripText').textContent = pickFrom ? `From ${mLabel(pickFrom)}. Now click the last month.` : `Showing ${lo === hi ? mLabel(lo) : mLabel(lo) + ' to ' + mLabel(hi)}. To change it, click a first month, then a last month.`;
 }
 
 /* ---------------------------------------------------------- since joining */
@@ -156,8 +193,10 @@ function renderSince(){
     SINCE.forEach(k => {
       const ind = indOf(k), s = sinceJoining(d.filter, ind, hi);
       const ch = describeChange(ind, s.then, s.now, {times:true, none:'No figure at both ends'});
-      const dd = el('dd'); dd.append(el('b', {}, fmt(s.now, ind.unit)), el('span', {class: ch.cls + '-t'}, ch.cls === 'n' || ind.unit !== 'MWK' ? ch.text : `${ch.text} (was ${fmt(s.then, ind.unit)})`));
-      dl.append(el('dt', {}, SHORT[k] || ind.label), dd);
+      const row = el('div', {class:'m'}), tag = el('dd'); tag.append(el('span', {class:'tag ' + ch.cls}, ch.text));
+      row.append(el('dt', {}, SHORT[k] || ind.label), el('dd', {class:'v'}, fmt(s.now, ind.unit)), tag);
+      if (ch.cls !== 'n' && ind.unit === 'MWK') row.append(el('dd', {class:'was'}, `was ${fmt(s.then, ind.unit)}`));
+      dl.append(row);
     });
     card.append(dl); box.append(card);
   });
@@ -186,9 +225,12 @@ function renderTiles(){
     const byMonth = {}; missing.forEach(g => (byMonth[lastOf(g)] = byMonth[lastOf(g)] || []).push(g));
     per.append(el('small', {}, 'Not included: ' + Object.entries(byMonth).map(([m, gs]) => `${gs.join(', ')} (latest figures ${mLabel(m)})`).join('; ') + '.'));
   }
-  const tile = (lab, val, line, cls, hero) => {
-    const t = el('div', {class:'tile' + (hero ? ' hero' : '')});
-    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val), el('div', {class:'delta ' + (cls||'')}, line));
+  // line = plain text; ch = a change, shown as a label
+  const tile = (lab, val, line, ch, hero) => {
+    const t = el('div', {class:'tile' + (hero ? ' hero-tile' : '')});
+    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val));
+    if (ch) t.append(el('span', {class:'tag ' + ch.cls}, ch.text));
+    if (line) t.append(el('div', {class:'more'}, line));
     box.append(t);
   };
   const metric = (k, hero) => {
@@ -198,13 +240,13 @@ function renderTiles(){
       const reportGap = now.every(r => r.source === 'reports') && last >= '2025-05' && last <= '2025-08';
       const why = reportGap ? `Not in the May to Aug 2025 report charts.` : `Not recorded for ${mLabel(last)}.`;
       const prev = earlier ? ` Latest: ${fmt(combine(rows.filter(r => r.month === earlier && groupsNow.includes(r.group_name)), i), i.unit)} in ${mLabel(earlier)}.` : '';
-      tile(i.label, '–', why + prev, '', hero); return;
+      tile(i.label, '–', why + prev, null, hero); return;
     }
     const ch = describeChange(i, a, b, {flatPct:1, none:`No figure for ${mLabel(prevM)} to compare`});
-    tile(i.label, fmt(b, i.unit), ch.cls === 'n' || i.unit !== 'MWK' ? ch.text : `${ch.text} (${mLabel(prevM)}: ${fmt(a, i.unit)})`, ch.cls === 'g' ? 'up' : ch.cls === 'd' ? 'down' : '', hero);
+    tile(i.label, fmt(b, i.unit), ch.cls === 'n' || i.unit !== 'MWK' ? '' : `${mLabel(prevM)}: ${fmt(a, i.unit)}`, ch, hero);
   };
   metric('avg_income', true);
-  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}`, '');
+  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}`, null);
   metric('avg_savings'); metric('pct_debt'); metric('income_satisfaction');
 }
 
@@ -314,7 +356,7 @@ function renderHealth(){
   if (phone()){
     const wrap = el('div', {class:'gcards'});
     rowsOut.forEach(r => { const c = el('div', {class:'gcard'}); const h = el('h3', {}, r.g + ' '); h.append(el('small', {}, mLabel(r.last))); c.append(h);
-      const dl = el('dl'); r.cells.forEach(x => { const dd = el('dd'); dd.append(el('b', {}, x.v), el('div', {class: x.cls + '-t', style:'font-size:12px;font-weight:600'}, x.text)); dl.append(el('dt', {}, x.ind.label), dd); });
+      const dl = el('dl'); r.cells.forEach(x => { const dd = el('dd'); dd.append(el('b', {}, x.v), el('span', {class:'tag ' + x.cls}, x.text)); dl.append(el('dt', {}, x.ind.label), dd); });
       c.append(dl); wrap.append(c); });
     box.replaceChildren(wrap);
   } else {
@@ -322,12 +364,12 @@ function renderHealth(){
     hr.append(el('th', {}, 'Group'), el('th', {}, 'Latest month'), ...cols.map(k => el('th', {}, indOf(k).label)));
     t.append(hr);
     rowsOut.forEach(r => { const tr = el('tr'); tr.append(el('td', {}, r.g), el('td', {}, mLabel(r.last)));
-      r.cells.forEach(x => { const td = el('td'); const sp = el('span', {class:'st ' + x.cls}); if (x.title) sp.title = x.title;
-        sp.append(el('span', {class:'v'}, x.v), el('span', {class:'chg'}, x.text)); td.append(sp); tr.append(td); });
+      r.cells.forEach(x => { const td = el('td'); const sp = el('span', {class:'st'}); if (x.title) sp.title = x.title;
+        sp.append(el('span', {class:'v'}, x.v), el('span', {class:'tag ' + x.cls}, x.text)); td.append(sp); tr.append(td); });
       t.append(tr); });
     box.replaceChildren(t);
   }
-  $('healthSub').textContent = `Each group's latest month${state.range !== 'all' ? ' in the time range' : ''}, compared with ${join ? 'its first month in CII' : gap === 1 ? 'the month before' : gap === 3 ? 'three months before' : 'the same month a year before'}. ${phone() ? '' : 'Hover a cell to see the earlier figure. '}Choose the columns to show below.`;
+  $('healthSub').textContent = `Each group's latest month${state.range !== 'all' ? ' in the time range' : ''}, compared with ${join ? 'its first month in CII' : gap === 1 ? 'the month before' : gap === 3 ? 'three months before' : 'the same month a year before'}. ${phone() ? '' : 'Hover a cell to see the earlier figure. '}You can choose the columns below.`;
 }
 
 /* ------------------------------------------------------------------ CSV */
@@ -367,24 +409,28 @@ document.addEventListener('change', e => {
   if (e.target.dataset.col){ const k = e.target.dataset.col; state.cols = e.target.checked ? [...state.cols, k] : state.cols.filter(c => c !== k); renderHealth(); return; }
   if (id === 'fCohort'){ state.cohort = e.target.value; state.group = 'all'; }
   else if (id === 'fGroup') state.group = e.target.value;
-  else if (id === 'fFrom') state.from = e.target.value;
-  else if (id === 'fTo') state.to = e.target.value;
+  else if (id === 'fFrom'){ [state.from, state.to] = [e.target.value, monthBounds()[1]]; state.range = 'custom'; }
+  else if (id === 'fTo'){ [state.from, state.to] = [monthBounds()[0], e.target.value]; state.range = 'custom'; }
   else if (id === 'fInd') state.ind = e.target.value;
   else return;
   renderAll();
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.r){ state.range = b.dataset.r; renderAll(); }
+  if (b.dataset.cohort){ state.cohort = b.dataset.cohort; state.group = b.dataset.group; pickFrom = null; renderAll(); }
+  else if (b.dataset.m){
+    if (!pickFrom){ pickFrom = b.dataset.m; buildStrip(); return; }
+    [state.from, state.to] = [pickFrom, b.dataset.m].sort(); state.range = 'custom'; pickFrom = null; renderAll();
+  }
+  else if (b.dataset.r){ state.range = b.dataset.r; pickFrom = null; renderAll(); }
   else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
   else if (b.dataset.l){ state.layout = b.dataset.l; renderAll(); }
   else if (b.dataset.c){ state.cmp = b.dataset.c; renderAll(); }
   else if (b.id === 'csv') downloadCsv();
   else if (b.id === 'toggleTable'){ state.table = !state.table; $('trendTable').hidden = !state.table; b.textContent = state.table ? 'Hide the table' : 'Show the numbers as a table'; }
 });
-if (phone()) $('filtBox').open = false;
 let rt, wasPhone = phone(); window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderChart(); renderFour(); if (phone() !== wasPhone){ wasPhone = phone(); renderHealth(); } }, 150); });
-load().then(() => { moneyBar(() => renderAll()); renderAll(); });
+load().then(() => { moneyBar($('money'), () => renderAll()); renderAll(); });
 </script>
 </body>
 </html>

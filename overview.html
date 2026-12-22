@@ -4,36 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CII Malawi: how families are doing</title>
-<link rel="stylesheet" href="cii.css">
-<style>
-main{max-width:980px}
-.intro{font-size:17px;line-height:1.55;margin:8px 0 20px;max-width:760px}
-.big{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:20px;margin:0 0 20px}
-.big .n{font-size:56px;font-weight:700;line-height:1;color:var(--brand)}
-.big .what{font-size:17px;margin:8px 0 4px;max-width:640px}
-.big .detail{font-size:14px;color:var(--text-secondary)}
-.sj .early{font-size:12px;color:var(--text-secondary);margin:10px 0 0}
-.plain{font-size:14px;max-width:760px}
-@media (max-width:640px){ .big .n{font-size:44px} .intro{font-size:16px} }
-</style>
+<meta name="theme-color" content="#06402b">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cii.css?v=2">
 </head>
 <body class="viz-root">
-<header>
-  <div>
-    <h1>CII Malawi</h1>
-    <p>How families are doing since they joined</p>
-  </div>
-  <nav aria-label="Pages"><a href="overview.html" aria-current="page">Overview</a><a href="dashboard.html">Analysis</a></nav>
-</header>
-<main>
+<div class="band">
+  <header>
+    <div class="brand">CII Malawi</div>
+    <nav aria-label="Pages"><a href="overview.html" aria-current="page">Overview</a><a href="dashboard.html">Analysis</a></nav>
+  </header>
+  <div class="hero" id="hero"></div>
+</div>
+<main class="lift">
+  <section class="card" id="big"></section>
+  <div class="banner" id="warn" hidden></div>
+
   <!-- DRAFT intro, built from the data. Root Change: add a sentence on what CII gives families (for example the cash investment and group support). -->
   <p class="intro" id="intro"></p>
 
-  <div class="banner" id="warn" hidden></div>
-
-  <div class="big" id="big"></div>
-
-  <h2 class="sec">Each group of families</h2>
+  <div id="money"></div>
+  <h2 class="sec" style="margin-top:0">Each group of families</h2>
   <p class="secsub" id="cardsSub"></p>
   <div class="since" id="cards"></div>
 
@@ -55,7 +47,7 @@ main{max-width:980px}
 
   <!-- Family story: add one short story with the family's consent here. -->
 
-  <section class="card">
+  <section class="card fold">
     <details class="more">
       <summary>About these numbers</summary>
       <div class="plain" id="about"></div>
@@ -63,7 +55,7 @@ main{max-width:980px}
   </section>
 </main>
 
-<script src="cii-core.js"></script>
+<script src="cii-core.js?v=2"></script>
 <script>
 const usdOf = v => v / priceFor(MONEY.base).mwk_per_usd;
 const usd = v => '$' + Math.round(usdOf(v)).toLocaleString('en');
@@ -75,7 +67,8 @@ const SHOW = {
   debt:    {k:'avg_debt', title:'Average debt since joining', sub: () => `Average amount owed by families that have debt, ${inPrices()}. Borrowing is not always a bad sign: it can pay for a business or school fees.`},
   business:{k:'biz_people', title:'Business owners since joining', sub: () => `People in CII families who earn from their own business, small or registered, for every 100 families. This counts people running a business, not the number or size of businesses. The group reports recorded it until Apr 2025, so the families who joined in Jun 2025 have no figures yet; new journals will continue it.`},
 };
-let show = 'income';
+let show = 'income', howOpen = false;
+const hero = (head, line) => $('hero').replaceChildren(el('h1', {}, head), el('p', {}, line));
 
 function render(){
   const cs = cohorts().filter(c => c !== 20 && sinceJoining(COHORT(c), indOf('avg_income')).firstMonths.length);
@@ -116,16 +109,21 @@ function render(){
     const about = Math.round((I.pct + S.pct) / 2 / 5) * 5;
     const fy = ROWS.filter(COHORT(cYear)), fn = ROWS.filter(COHORT(cNew));
     const famY = sinceJoining(COHORT(cYear), inc).families, famN = sinceJoining(COHORT(cNew), inc).families;
-    big.append(
-      el('div', {class:'n'}, `About ${about}% more`),
-      el('p', {class:'what'}, `A year after joining, CII families earned and saved about ${about}% more than families in similar areas.`),
-      el('p', {class:'detail'}, `This compares the ${famY} families who joined in ${mLabel(fy[0].month)} with the ${famN} families who were just joining CII in ${monthsText(ms)}, in the same months, so both faced the same prices. ` +
+    hero(`About ${about}% more`, `A year after joining, CII families earned and saved about ${about}% more than families in similar areas.`);
+    const pair = (title, C) => { const box = el('div'), h = el('h2', {}, title), top = Math.max(C.a, C.b); h.append(el('span', {}, `${C.pct}% more`)); box.append(h);
+      [['A year in CII', C.a, C.fa, ''], ['Just joining', C.b, C.fb, ' new']].forEach(([lab, v, f, cls]) => { const r = el('div', {class:'row' + cls}), tr = el('span'); tr.append(el('i', {style:`width:${(100*v/top).toFixed(1)}%`})); r.append(el('span', {}, lab), tr, el('b', {}, f)); box.append(r); });
+      return box; };
+    const bars = el('div', {class:'cmp'}); bars.append(pair('Average monthly income', I), pair('Average monthly savings', S));
+    const how = el('details', {class:'more'}); if (howOpen) how.open = true;
+    how.addEventListener('toggle', () => { howOpen = how.open; });
+    how.append(el('summary', {}, 'How we compared them'), el('p', {class:'note'}, `This compares the ${famY} families who joined in ${mLabel(fy[0].month)} with the ${famN} families who were just joining CII in ${monthsText(ms)}, in the same months, so both faced the same prices. ` +
         `Average monthly income: ${I.fa} against ${I.fb} (${I.pct}% more). Average monthly savings: ${S.fa} against ${S.fb} (${S.pct}% more). These are actual kwacha, which is fair here because both groups are measured in the same months. ` +
         (() => { const inv = investmentMonths(cYear).filter(v => v.m <= ms[ms.length-1]);
           return inv.length ? `By then the families who joined in ${mLabel(fy[0].month)} had received their ${inv.length === 1 ? 'investment' : inv.length + ' investments'} (the last in ${mLabel(inv[inv.length-1].m)}), while the new families had not yet received one. Both groups were paid $25 a month for their journals. ` : ''; })() +
-        (lead1 != null ? `The first families' income lead over the same new families was smaller: ${lead1}% in ${monthsText(ms1)}. ` : '') +
-        `Families were not chosen at random for each round, so this is a fair comparison but not proof that CII caused the difference.`));
-  }
+        (lead1 != null ? `The first families' income lead over the same new families was smaller: ${lead1}% in ${monthsText(ms1)}. ` : '')));
+    big.append(bars, el('p', {class:'note', style:'margin:0 0 4px'}, 'Families were not chosen at random for each round, so this is a fair comparison but not proof that CII caused the difference.'), how);
+  } else hero('CII Malawi', 'How families are doing since they joined');
+  big.hidden = !big.childNodes.length;
 
   // Windows used below. "Start" = a round's first three months. "Latest" =
   // its months that fall in the newest round's first three months, so every
@@ -154,7 +152,7 @@ function render(){
     const fThen = fmt(then, 'MWK'), fNow = fmt(now, 'MWK'); MONEY.mode = keep;
     $('change').replaceChildren(
       el('h2', {}, `The first families, ${yearsWord.toLowerCase()} years on`),
-      el('p', {}, `${yearsWord} years after joining, the first families' income was ${times} what it was when they started, after inflation, and ${vsNew}% higher than families just joining.`),
+      el('p', {class:'lead'}, `${yearsWord} years after joining, the first families' income was ${times} what it was when they started, after inflation, and ${vsNew}% higher than families just joining.`),
       el('p', {class:'note'}, `The ${famC1} families who joined in ${mLabel(w.start[0])}. Average monthly income in ${base} prices: ${fThen} in their first three months (${monthsText(w.start)}) and ${fNow} in ${monthsText(w.latest)}, ${ratio.toFixed(1)} times as much. ` +
         `The ${vsNew}% compares them with the families who joined in ${mLabel(monthsOf(cNew)[0])}, in ${monthsText(w.latest)}. ` +
         `Income rose in all four groups, by very different amounts, and the latest figures cover only ${w.latest.length} months. It isn't all due to CII: families just joining in ${monthsOf(cNew)[0].slice(0,4)} also earned far more than the first families did when they started.`));
@@ -177,16 +175,17 @@ function render(){
       if (k === 'biz_people'){
         // only recorded to Apr 2025: first three months against the last three that have it
         const ms = monthsOf(c).filter(mm => ROWS.some(r => r.cohort === c && r.month === mm && (r.ppl_informal_bus != null || r.ppl_formal_bus != null)));
-        if (!ms.length){ dl.append(el('dt', {}, lab), el('dd', {class:'n-t', style:'font-size:12px'}, 'Not recorded yet')); return; }
+        if (!ms.length){ const m0 = el('div', {class:'m'}); m0.append(el('dt', {}, lab), el('dd', {class:'tag n'}, 'Not recorded yet')); dl.append(m0); return; }
         then = valIn('real', c, ms.slice(0, 3), ind); now = valIn('real', c, ms.slice(-3), ind); lab += ` (to ${mLabel(ms[ms.length-1])})`;
       } else { then = valIn('real', c, w.start, ind); now = valIn('real', c, w.latest, ind); }
       // public page: no verdict on debt (borrowing can be for a business), or for families too new to judge
       const neutral = k === 'pct_debt' || m < 6;
       const ch = describeChange(neutral ? {...ind, good:null} : ind, then, now, {times:true, none:'No earlier figure'});
       const shown = ind.unit === 'MWK' ? valIn(MONEY.mode, c, w.latest, ind) : now;
-      const extra = ch.cls === 'n' || ind.unit !== 'MWK' ? '' : MONEY.mode === 'real' ? ` (was ${fmt(then, 'MWK')})` : ' after inflation';
-      const dd = el('dd'); dd.append(el('b', {}, fmt(shown, ind.unit)), el('span', {class: ch.cls + '-t'}, ch.text + extra));
-      dl.append(el('dt', {}, lab), dd);
+      const row = el('div', {class:'m'}), tag = el('dd'); tag.append(el('span', {class:'tag ' + ch.cls}, ch.text));
+      row.append(el('dt', {}, lab), el('dd', {class:'v'}, fmt(shown, ind.unit)), tag);
+      if (ch.cls !== 'n' && ind.unit === 'MWK') row.append(el('dd', {class:'was'}, MONEY.mode === 'real' ? `was ${fmt(then, 'MWK')}` : 'change is after inflation'));
+      dl.append(row);
     });
     card.append(dl);
     if (m < 6) card.append(el('p', {class:'early'}, `These families joined ${m} months ago, so it is too early to judge change.`));
@@ -208,12 +207,13 @@ function render(){
   const {top, step} = scaleFor(series.flatMap(s => s.pts.map(p => p.v)), cind);
   const lg = $('legend'); lg.replaceChildren(...series.map(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); return sp; }));
   const wrap = $('chartWrap'); wrap.replaceChildren(); const panel = el('div', {class:'panel'}); wrap.append(panel);
-  const W = wrap.clientWidth || 800;
+  const W = wrap.clientWidth || 800, named = W >= 640 && series.length > 1;   // names beside the lines when they fit, else a legend
+  if (named) lg.replaceChildren();
     // investments come at the same month after joining for every round: mark them once
   const inv = [...new Map(cs.flatMap(c => investmentMonths(c)).filter(v => v.rel <= xs.length).map(v => [v.rel, v])).values()];
-  const evs = inv.map((v, k) => ({n: k+1, i: v.rel - 1, type:'investment', label:`$${v.usd} investment per family`}));
-  drawPlot(panel, series, {xs, top, step, ind:cind, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true, events:evs});
-  const key = $('evKey'); key.replaceChildren(...evs.map(e => { const li = el('li'); li.append(el('b', {class:'inv'}, String(e.n)), document.createTextNode(`Month ${e.i+1}: ${e.label}`)); return li; }));
+  const evs = inv.map((v, k) => ({n: k+1, i: v.rel - 1, type:'investment', label:`$${v.usd} investment per family`, text:`$${v.usd} investment`}));
+  drawPlot(panel, series, {xs, top, step, ind:cind, H: Math.max(240, Math.min(340, W*0.45)), named, rel:true, events:evs});
+  const key = $('evKey'); key.replaceChildren(...(W >= 560 ? [] : evs).map(e => { const li = el('li'); li.append(el('b', {class:'inv'}, String(e.n)), document.createTextNode(`Month ${e.i+1}: ${e.label}`)); return li; }));
   $('chartSub').textContent = SHOW[show].sub() + ' Each line starts in the month those families joined, so you can compare them at the same stage.';
   const t = el('table'), hr = el('tr'); hr.append(el('th', {}, 'Month in CII'), ...series.map(s => el('th', {}, s.name))); t.append(hr);
   xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, cind.unit) : '–')); }); t.append(tr); });
@@ -233,7 +233,7 @@ function render(){
 }
 document.addEventListener('click', e => { const sb = e.target.closest('button[data-show]'); if (sb){ show = sb.dataset.show; render(); return; } if (e.target.id === 'toggleTable'){ const box = $('tableBox'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
-load().then(() => { moneyBar(() => render()); render(); });
+load().then(() => { moneyBar($('money'), () => render()); render(); });
 </script>
 </body>
 </html>

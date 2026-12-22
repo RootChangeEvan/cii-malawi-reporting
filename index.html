@@ -3,68 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f5f4a">
+<meta name="theme-color" content="#06402b">
 <title>CII Family Journal</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--g:#1f5f4a;--g2:#e7f1ec;--ink:#1d2421;--mute:#5d6863;--line:#d5dcd8;--bad:#b3261e;--warn:#8a5a00;--bg:#f6f8f7}
+:root{--deep:#06402b;--g:#00804c;--g2:#e9f2ec;--ink:#12261d;--mute:#53645b;--line:#b4c3ba;--sun:#ffc93c;--bad:#a8321f;--bg:#e9f2ec}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
-header h1{font-size:17px;margin:0;flex:1;font-weight:600}
-.lang{display:flex;border:1px solid #fff8;border-radius:8px;overflow:hidden}
-.lang button{background:none;border:0;color:#fff;padding:6px 10px;font:inherit;font-size:14px}
-.lang button.on{background:#fff;color:var(--g);font-weight:600}
-.net{font-size:12px;padding:3px 8px;border-radius:10px;background:#ffffff26;white-space:nowrap}
-.bar{height:5px;background:#cfe0d8}.bar i{display:block;height:100%;background:#3c9a78;transition:width .2s}
-main{max-width:560px;margin:0 auto;padding:14px 14px 110px}
-h2{font-size:20px;margin:6px 0 4px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+header{background:var(--deep);color:#fff;padding:10px 16px 52px}
+header>*{max-width:532px;margin-inline:auto}
+header :focus-visible{outline-color:var(--sun)}
+.hrow{display:flex;align-items:center;gap:8px}
+.who{flex:1;min-width:0;font-size:14px;color:#cfe3d8}
+.who b{display:block;font-size:16px;color:#fff}
+.lang{display:flex}
+.lang button{background:none;border:0;color:#fff;min-width:44px;min-height:44px;border-radius:99px;font:inherit;font-size:14px}
+.lang button.on{background:#fff;color:var(--deep);font-weight:700}
+.net{font-size:12px;padding:4px 9px;border-radius:12px;background:#1d5a42;white-space:nowrap}
+.hrow2{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:8px}
+h2{font-size:29px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0}
+.count{font-size:16px;font-weight:700;color:var(--sun);white-space:nowrap}
+header .sub{color:#cfe3d8;margin-top:6px;margin-bottom:0;font-size:15px}
 .sub{color:var(--mute);margin:0 0 14px;font-size:14px}
-.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
-.q>label,.q>.lbl{display:block;font-weight:600;margin-bottom:8px}
+.bar{height:8px;border-radius:4px;background:#1d5a42;margin-top:12px}.bar i{display:block;height:100%;border-radius:4px;background:var(--sun);transition:width .2s}
+main{max-width:560px;margin:-38px auto 0;padding:0 14px 120px}
+.q,.card,.notice,.tot{border-radius:22px;padding:18px;margin:0 0 12px;background:#fff;border:2px solid transparent}
+.q>label,.q>.lbl{display:block;font-size:17px;font-weight:600;margin-bottom:12px}
 .req::after{content:" *";color:var(--bad)}
-.help{color:var(--mute);font-size:13px;margin:-4px 0 8px}
-input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #b9c4bf;border-radius:10px;background:#fff;color:var(--ink)}
+.help{color:var(--mute);font-size:14px;margin:-6px 0 10px}
+input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;font:inherit;min-height:50px;padding:11px 13px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+.q>input[type=number]{font-size:28px;font-weight:700;text-align:center;border:2px solid var(--g);border-radius:16px;min-height:62px}
 textarea{min-height:70px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid #3c9a78;border-color:transparent}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-.opt{flex:1 1 auto;min-width:72px;padding:11px 10px;border:1px solid #b9c4bf;border-radius:10px;background:#fff;font:inherit;text-align:center;color:var(--ink)}
-.opt.on{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
-.score{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
-.score .opt{min-width:0;padding:10px 0;font-size:15px}
-.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
-.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:#fff}
-.card h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mini label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
-.link{background:none;border:0;color:var(--g);font:inherit;font-weight:600;padding:8px 0;text-decoration:underline}
-.del{background:none;border:0;color:var(--bad);font:inherit;font-size:14px}
-.err{color:var(--bad);font-size:14px;margin-top:6px}
+input:focus,select:focus,textarea:focus{outline:3px solid #7cc7a3;border-color:var(--g)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:52px;padding:8px 10px;border:0;border-radius:16px;background:var(--g2);font:inherit;font-weight:600;text-align:center;color:var(--ink);overflow-wrap:break-word}
+.opt.on{background:var(--g);color:#fff;font-weight:700}
+.score{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.score .opt{min-height:48px;padding:0;font-size:18px;border-radius:14px}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:8px}
+.q .card{background:#f4f8f5;border-radius:18px;padding:14px}
+.card h3{margin:0 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.mini label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px}
+.link{background:none;border:0;color:#00663d;font:inherit;font-weight:700;min-height:48px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.del{background:none;border:0;color:var(--bad);font:inherit;font-size:15px;min-height:44px;padding:0 4px}
+.err{color:var(--bad);font-size:15px;font-weight:600;margin-top:8px}
+main>.err{background:#fff;border-radius:16px;padding:14px 18px;margin:0 0 12px}
 .q.bad,.card.badcard{border-color:var(--bad)}
-.tot{background:var(--g2);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
-nav button{flex:1;max-width:270px;padding:14px;border-radius:12px;font:inherit;font-weight:600;border:1px solid var(--g)}
-.pri{background:var(--g);color:#fff}.sec{background:#fff;color:var(--g)}
-.fam{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 8px;width:100%;font:inherit;text-align:left;color:var(--ink)}
-.tag{font-size:12px;padding:3px 8px;border-radius:10px;background:#eee;color:#333;white-space:nowrap}
-.tag.sent{background:#d7efe2;color:#145236}.tag.wait{background:#fff0c9;color:var(--warn)}.tag.fix{background:#fdecea;color:var(--bad)}.tag.draft{background:#e3ecfb;color:#1d4a8a}
-.notice{border-radius:12px;padding:12px;margin:0 0 12px;background:#fff8e1;border:1px solid #f0d58a;font-size:14px}
-.ok{background:#e7f5ee;border-color:#9fd3b8}
-.big{font-size:44px;text-align:center;margin:20px 0 6px}
-.center{text-align:center}
-.mic{font-size:13px;color:var(--mute);margin-top:4px}
+.tot{background:var(--sun);font-size:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);padding:10px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;box-shadow:0 -1px 0 #cbdad1}
+nav button{min-height:58px;padding:8px 22px;border-radius:99px;font:inherit;font-size:17px;font-weight:700;border:0}
+.pri{flex:1;max-width:400px;background:var(--sun);color:var(--ink)}.sec{background:#fff;color:var(--deep)}
+.fam{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:0;border-radius:18px;min-height:60px;padding:12px 16px;margin:0 0 8px;width:100%;font:inherit;font-size:17px;text-align:left;color:var(--ink)}
+.grp{margin:20px 4px 8px;font-weight:700}
+.tag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:12px;background:#edf1ef;color:#45544c}
+.tag.sent{background:#d3f0e0;color:#06502f}.tag.wait{background:#fff0c4;color:#6b4700}.tag.fix{background:#fde3dc;color:#8f2612}.tag.draft{background:#dfe9fc;color:#1d4a8a}
+.notice{background:#fff3cf;font-size:15px}
+.ok{background:#d3f0e0}
+.rev{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #e3ebe6;font-size:17px}
+.rev:first-child{border-top:0}.rev b{text-align:right}
+.big{width:84px;height:84px;margin:10px auto 14px;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:800;background:#d3f0e0;color:#06502f}
+.big.wait{background:#fff0c4;color:#6b4700}.big.fix{background:#fde3dc;color:#8f2612}
+.center{text-align:center;font-size:18px}
+.mic{font-size:13px;color:var(--mute);margin-top:5px}
 .demo{background:#fdecea;color:#7a1c14;font-size:13px;text-align:center;padding:6px}
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title">CII Family Journal</h1>
-  <span class="net" id="net"></span>
-  <div class="lang"><button data-l="en">EN</button><button data-l="ny">NY</button></div>
-</header>
 <div id="demo" class="demo" hidden></div>
-<div class="bar"><i id="prog" style="width:0"></i></div>
+<header>
+  <div class="hrow">
+    <div class="who" id="title">CII Family Journal</div>
+    <span class="net" id="net"></span>
+    <div class="lang"><button data-l="en" aria-label="English">EN</button><button data-l="ny" aria-label="Chichewa">NY</button></div>
+  </div>
+  <div class="hrow2"><h2 id="head"></h2><span class="count" id="count"></span></div>
+  <p class="sub" id="headSub" hidden></p>
+  <div class="bar" id="bar"><i id="prog" style="width:0"></i></div>
+</header>
 <main id="app"></main>
 <nav id="nav" hidden><button class="sec" id="back"></button><button class="pri" id="next"></button></nav>
 
@@ -344,7 +363,7 @@ setInterval(() => flushOutbox(), 30000);
 // A field: {k, type, label, req, show(d), opts, help, why}
 const YN = ['yes','no'];
 const STEPS = [
-  {id:'start', title:'start', sub:'startSub', fields:[
+  {id:'start', title:'start', fields:[
     {k:'filled_by_role', type:'choice', label:'whoFills', opts:['family','coordinator'], optPrefix:'who_', req:true},
   ]},
   {id:'members', title:'members', sub:'membersSub', custom:'members'},
@@ -401,7 +420,6 @@ const app = document.getElementById('app');
 function renderNet(){
   const n = document.getElementById('net');
   n.textContent = (navigator.onLine ? t('online') : t('offline')) + (outbox.length ? ' · ' + outbox.length + ' ⇡' : '');
-  document.getElementById('title').textContent = t('title');
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   const dm = document.getElementById('demo'); dm.hidden = !DEMO; dm.textContent = t('demo');
 }
@@ -410,22 +428,30 @@ function save(){ if (cur){
   if (outbox.some(p => p.id === cur.id)) cur.id = uuid();
   cur.client_saved_at = new Date().toISOString(); drafts[key(cur.family_code, cur.period_month)] = cur; LS.set('drafts', drafts); } }
 
+/* The green top of the page: who the journal is for, the page title, a line of help and the progress bar. */
+function setHead(title, sub, n){
+  const fam = cur && step !== -1 && roster ? roster.find(r => r.family_code === cur.family_code) : null;
+  document.getElementById('title').innerHTML = cur && step !== -1 ? `<b>${esc(cur.family_code)}</b>${fam ? esc(fam.group_name) + ', ' : ''}${monthLabel(cur.period_month)}` : `<b>${t('title')}</b>`;
+  document.getElementById('head').textContent = title || '';
+  const s = document.getElementById('headSub'); s.hidden = !sub; s.textContent = sub || '';
+  document.getElementById('count').textContent = n ? `${n} / ${STEPS.length}` : '';
+  document.getElementById('bar').hidden = !n;
+  document.getElementById('prog').style.width = n ? Math.round(100 * n / STEPS.length) + '%' : '0';
+}
+
+let shownStep = null;
 function render(){
   renderNet();
   document.documentElement.lang = lang === 'ny' ? 'ny' : 'en';
   const nav = document.getElementById('nav');
-  const prog = document.getElementById('prog');
-  if (step === -1){ nav.hidden = true; prog.style.width = '0'; return renderHome(); }
-  if (step === 'done'){ nav.hidden = true; prog.style.width = '100%'; return renderDone(); }
+  if (step === -1){ nav.hidden = true; shownStep = step; return renderHome(); }
+  if (step === 'done'){ nav.hidden = true; shownStep = step; window.scrollTo(0, 0); return renderDone(); }
   const s = STEPS[step];
-  prog.style.width = Math.round(100 * step / (STEPS.length - 1)) + '%';
+  setHead(t(s.title), s.sub ? t(s.sub) : '', step + 1);
   nav.hidden = false;
   document.getElementById('back').textContent = t('back');
   document.getElementById('next').textContent = step === STEPS.length - 1 ? t('submit') : t('next');
-  let h = `<h2>${t(s.title)}</h2>`;
-  const fam = roster && roster.find(r => r.family_code === cur.family_code);
-  h += `<p class="sub">${esc(cur.family_code)}${fam ? ' · ' + esc(fam.group_name) : ''} · ${monthLabel(cur.period_month)}</p>`;
-  if (s.sub) h += `<p class="sub">${t(s.sub)}</p>`;
+  let h = '';
   if (s.custom === 'members') h += renderMembers();
   else if (s.custom === 'support') h += renderSupport(s);
   else if (s.custom === 'goals') h += renderGoals();
@@ -437,18 +463,19 @@ function render(){
     if (sentList[k]) h += `<div class="notice">${t('already')} ${cur._fromSent ? t('openedSent') : cur._noSentCopy ? t('noSentCopy') : ''}</div>`;
   }
   app.innerHTML = h;
-  window.scrollTo(0, 0);
+  if (shownStep !== step) window.scrollTo(0, 0);   // stay put when an answer is tapped
+  shownStep = step;
 }
 
 function optsHTML(path, opts, val, labelFor, multi){
   return `<div class="opts">` + opts.map(o => {
     const on = multi ? (val||[]).includes(o) : val === o;
-    return `<button type="button" class="opt${on?' on':''}" data-path="${path}" data-v="${esc(o)}"${multi?' data-multi="1"':''}>${esc(labelFor(o))}</button>`;
+    return `<button type="button" class="opt${on?' on':''}" aria-pressed="${on}" data-path="${path}" data-v="${esc(o)}"${multi?' data-multi="1"':''}>${esc(labelFor(o))}</button>`;
   }).join('') + `</div>`;
 }
 function scoreHTML(path, val){
   let h = `<div class="score">`;
-  for (let i = 0; i <= 10; i++) h += `<button type="button" class="opt${val === i ? ' on' : ''}" data-path="${path}" data-v="${i}" data-num="1">${i}</button>`;
+  for (let i = 0; i <= 10; i++) h += `<button type="button" class="opt${val === i ? ' on' : ''}" aria-pressed="${val === i}" data-path="${path}" data-v="${i}" data-num="1">${i}</button>`;
   return h + `</div><div class="ends"><span>${t('s0')}</span><span>${t('s10')}</span></div>`;
 }
 function numHTML(path, val, label){
@@ -528,7 +555,7 @@ function renderSupport(s){
   cur.support = cur.support || {};
   const box = cur.support[s.dir] = cur.support[s.dir] || {};
   let h = (errors.support ? `<div class="err">${t(errors.support)}</div>` : '') + `<div class="q"><div class="opts">` + s.sources.map(src =>
-    `<button type="button" class="opt${box[src] ? ' on' : ''}" data-sup="${s.dir}.${src}">${t('src_'+src)}</button>`).join('') + `</div></div>`;
+    `<button type="button" class="opt${box[src] ? ' on' : ''}" aria-pressed="${!!box[src]}" data-sup="${s.dir}.${src}">${t('src_'+src)}</button>`).join('') + `</div></div>`;
   s.sources.filter(src => box[src]).forEach(src => {
     const x = box[src], p = `support.${s.dir}.${src}.`;
     h += `<div class="card"><h3>${t('src_'+src)}</h3><div class="mini">
@@ -570,11 +597,12 @@ function renderReview(){
     [t('housing'), d.housing_tenure ? t('ten_' + d.housing_tenure) : '-'],
     [t('invest'), yn(d.investment_received)],
   ];
-  return rows.map(([a, b]) => `<div class="q" style="display:flex;justify-content:space-between;gap:10px"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  return `<div class="q">` + rows.map(([a, b]) => `<div class="rev"><span>${a}</span><b>${esc(b)}</b></div>`).join('') + `</div>`;
 }
 
 function renderHome(){
   let h = '';
+  setHead(isCoord() ? t('yourFamilies') : t('title'), roster && roster.length ? (isCoord() ? `${t('coordinatorFor')}: ${roster[0].coordinator || ''}. ${t('famHelp')}` : t('startSub')) : '');
   if (!token && !DEMO) { app.innerHTML = `<div class="notice">${t('nolink')}</div>`; return; }
   if (!roster) { app.innerHTML = `<div class="notice">${navigator.onLine ? '…' : t('firstOpen')}</div>`; return; }
   if (!roster.length) { app.innerHTML = `<div class="notice">${t('badlink')}</div>`; return; }
@@ -583,15 +611,10 @@ function renderHome(){
   if (rejected) h += `<div class="notice">${rejected} ${t('rejectedN')}</div>`;
   const months = recentMonths();
   if (!months.includes(listMonth)) listMonth = months[1];
-  if (isCoord()){
-    h += `<h2>${t('yourFamilies')}</h2><p class="sub">${t('coordinatorFor')}: ${esc(roster[0].coordinator||'')}<br>${t('famHelp')}</p>`;
-  } else {
-    h += `<h2>${t('startSub')}</h2>`;
-  }
   h += `<div class="q">${optsHTML('_listMonth', months, listMonth, monthLabel)}</div>`;
   let lastGroup = '';
   roster.forEach(r => {
-    if (isCoord() && r.group_name !== lastGroup){ h += `<div class="sub" style="margin:14px 0 6px;font-weight:600">${t('group')}: ${esc(r.group_name)}</div>`; lastGroup = r.group_name; }
+    if (isCoord() && r.group_name !== lastGroup){ h += `<div class="grp">${t('group')}: ${esc(r.group_name)}</div>`; lastGroup = r.group_name; }
     const k = key(r.family_code, listMonth);
     const queued = outbox.find(p => key(p.family_code, p.period_month) === k);
     const st = queued ? (queued.error ? 'fix' : 'wait') : sentList[k] ? 'sent' : drafts[k] ? 'draft' : 'none';
@@ -601,8 +624,10 @@ function renderHome(){
 }
 function renderDone(){
   const queued = outbox.find(p => p.id === cur.id);
-  app.innerHTML = `<div class="big">${!queued ? '✓' : queued.error ? '⚠️' : '⏳'}</div><p class="center"><b>${t(!queued ? 'sentOk' : queued.error ? 'rejected' : 'savedPhone')}</b></p>
-    <div class="center" style="margin-top:20px"><button class="opt on" id="home" style="max-width:320px;width:100%">${t(isCoord() ? 'backList' : 'newMonth')}</button></div>`;
+  setHead(t('title'));
+  const st = !queued ? '' : queued.error ? 'fix' : 'wait';
+  app.innerHTML = `<div class="q"><div class="big ${st}" aria-hidden="true">${{'':'✓', wait:'↑', fix:'!'}[st]}</div><p class="center"><b>${t(!queued ? 'sentOk' : queued.error ? 'rejected' : 'savedPhone')}</b></p>
+    <button class="opt on" id="home" style="width:100%">${t(isCoord() ? 'backList' : 'newMonth')}</button></div>`;
 }
 
 /* ------------------------------------------------------------ open/save */
