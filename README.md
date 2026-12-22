@@ -3,12 +3,12 @@
 Files:
 - `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 12 KB when compressed.
 - `sw.js`, `manifest.webmanifest`, `icon.svg`: these let the form open with no signal and be added to a phone's home screen.
-- `db/001_schema.sql` (then `db/002_dashboard_rows.sql`): the database for a new Supabase project, kept separate from STAR.
+- `db/001_schema.sql`, then `db/002_dashboard_rows.sql`, then `db/003_review_fixes.sql`: the database for a new Supabase project, kept separate from STAR.
 
 ## How people use it
 - **Families** get their own link on WhatsApp: `https://<site>/index.html?t=<family access_token>`. It opens only that family's journal.
 - **Volunteer coordinators** get one link each: `https://<site>/index.html?t=<coordinator access_token>`. It lists every family in their assigned groups with a status for the month: Not started, Started, Waiting for signal or Sent. They tap a family to fill in that family's journal. Several families can be in progress on one phone at once.
-- Answers are saved on the phone as they're typed. A journal sent with no signal waits in an outbox and goes out by itself when the signal comes back. If a send is retried, the journal is still stored only once.
+- Answers are saved on the phone as they're typed. A journal sent with no signal waits in an outbox and goes out by itself when the signal comes back. If a send is retried, the journal is still stored only once. If the database refuses a journal, it is marked "Needs fixing" and the others still go out. A sent journal can be reopened with its answers and corrected; the earlier version is kept in `journals_replaced`.
 - Each journal starts with last month's household members, goals and businesses already filled in.
 - No email address is collected.
 
@@ -50,7 +50,8 @@ Still to do:
 - Since joining CII: each cohort's (or group's) first month against its latest month.
 - Latest month tiles, trends with event markers, four key indicators side by side, a table of every group (choose columns, compare with last month, 3 months, a year or when they joined; cards on a phone), and a CSV download.
 - Shows group results by month: income, savings, debt, satisfaction scores, income by source and household size, for all cohorts, one cohort or one group.
-- Data: `data/history-2023-2025.json` (group figures from the June 2023 to August 2025 reports) plus live figures from the journals, through the Supabase function `dashboard_rows`. For any group and month that has journals, the journal figures replace the report figures.
+- Data: `data/history-2023-2025.json` (group figures from the June 2023 to August 2025 reports) plus live figures from the journals, through the Supabase function `dashboard_rows`. Published report figures are never replaced by journals. A new month counts in "since joining" and on the Overview once at least 75% of the families in every group being compared have reported (`MIN_REPORTED` in `cii-core.js`). If a group stops for good, take it into account there, because the cohort waits for it.
 - Definitions match the old reports. Average savings is across all reporting families. Average debt is across families that have debt. When groups are combined, each group is weighted by its number of families.
-- Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows the count but no averages.
+- Income by source is the average per earner in each family, across families that have that kind of income, as in the old reports.
+- Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows the count but no averages, and debt and income-by-source averages need at least 5 families with that debt or income.
 - Add `?test=1` to the address to include the test group.

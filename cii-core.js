@@ -26,8 +26,8 @@ const IND = [
   {k:'sat_housing', label:'Housing satisfaction', unit:'0-10', kind:'mean', good:'up'},
   {k:'sat_school', label:'School satisfaction', unit:'0-10', kind:'mean', good:'up'},
   {k:'sat_grades', label:"Children's grades", unit:'0-10', kind:'mean', good:'up'},
-  {k:'inc_informal_bus', label:'Income: small business', unit:'MWK', kind:'mean', good:'up'},
-  {k:'inc_informal_emp', label:'Income: casual work', unit:'MWK', kind:'mean', good:'up'},
+  {k:'inc_informal_bus', label:'Income: small business (families with it)', unit:'MWK', kind:'mean', good:'up'},
+  {k:'inc_informal_emp', label:'Income: casual work (families with it)', unit:'MWK', kind:'mean', good:'up'},
   {k:'avg_household_size', label:'Household size', unit:'people', kind:'mean', good:null},
 ];
 const indOf = k => IND.find(i => i.k === k);
@@ -86,7 +86,25 @@ function moneyFactor(m){
   return priceFor(MONEY.base).cpi / p.cpi;
 }
 /* Months with data but no price index yet (shown in the notes). */
-function monthsWithoutPrices(){ return [...new Set(ROWS.map(r => r.month))].filter(m => !PRICES[m]).sort(); }
+function monthsWithoutPrices(rows = ROWS){ return [...new Set(rows.map(r => r.month))].filter(m => !PRICES[m]).sort(); }
+
+/* ------------------------------------------------- which months count
+   A new month counts once most of a group's families have sent their journals.
+   Before that, a few early journals would stand in for the whole group. */
+const MIN_REPORTED = 0.75;
+function isComplete(r){
+  if (r.source !== 'journals') return true;
+  return r.families >= 5 && r.avg_income != null && r.families >= MIN_REPORTED * (r.roster || 0);
+}
+/* Rows to compare over time. When several groups are compared together, a journal
+   month also needs every one of those groups, so all of them end in the same month. */
+function settledRows(rows){
+  const gs = new Set(rows.map(r => r.group_name)), full = rows.filter(isComplete);
+  const n = {}; full.forEach(r => n[r.month] = (n[r.month] || 0) + 1);
+  return full.filter(r => r.source !== 'journals' || n[r.month] === gs.size);
+}
+/* The same, cohort by cohort. */
+const settledByCohort = () => cohorts().flatMap(c => settledRows(ROWS.filter(r => r.cohort === c)));
 
 /* ---------------------------------------------------------------- data */
 async function load(){
@@ -105,15 +123,14 @@ async function load(){
     const live = await r.json();
     live.forEach(x => {
       x.month = x.month.slice(0,7);
-      ROWS = ROWS.filter(o => !(o.group_name === x.group_name && o.month === x.month));   // journals win
-      ROWS.push(x);
+      if (!ROWS.some(o => o.source === 'reports' && o.group_name === x.group_name && o.month === x.month)) ROWS.push(x);   // published report figures stay
     });
   } catch(e){ liveError = e.message; }
   ROWS.forEach(r => { r.cohort = +r.cohort; });
   if (!INCLUDE_TEST) ROWS = ROWS.filter(r => r.cohort !== 20);
   ROWS.sort((a,b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0);
   // prices are shown in the latest data month that has an official price index
-  const dataLast = ROWS.length ? ROWS[ROWS.length-1].month : null;
+  const dataLast = settledByCohort().map(r => r.month).sort().pop() || null;
   const withPrice = priceMonths().filter(m => !dataLast || m <= dataLast);
   MONEY.base = withPrice.length ? withPrice[withPrice.length-1] : dataLast;
 }
@@ -137,9 +154,9 @@ const cohorts = () => [...new Set(ROWS.map(r => r.cohort))].sort((a,b) => a-b);
 const groupsOf = c => [...new Set(ROWS.filter(r => c == null || r.cohort === c).map(r => r.group_name))].sort();
 
 /* Since joining: each group's first month in CII against its latest month
-   (up to 'hi'). Returns {then, now, firstMonths, lastMonths, families}. */
+   (up to 'hi') that most families have reported for. Returns {then, now, firstMonths, lastMonths, families}. */
 function sinceJoining(rowFilter, ind, hi){
-  const rs = ROWS.filter(rowFilter).filter(r => !hi || r.month <= hi);
+  const rs = settledRows(ROWS.filter(rowFilter)).filter(r => !hi || r.month <= hi);
   const gs = [...new Set(rs.map(r => r.group_name))];
   const first = [], last = [];
   gs.forEach(g => { const gr = rs.filter(r => r.group_name === g); if (!gr.length) return;

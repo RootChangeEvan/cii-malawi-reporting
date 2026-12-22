@@ -29,6 +29,8 @@ main{max-width:980px}
   <!-- DRAFT intro, built from the data. Root Change: add a sentence on what CII gives families (for example the cash investment and group support). -->
   <p class="intro" id="intro"></p>
 
+  <div class="banner" id="warn" hidden></div>
+
   <div class="big" id="big"></div>
 
   <h2 class="sec">Each group of families</h2>
@@ -72,13 +74,20 @@ const SHOW = {
 let show = 'income';
 
 function render(){
-  const cs = cohorts().filter(c => c !== 20);
+  const cs = cohorts().filter(c => c !== 20 && sinceJoining(COHORT(c), indOf('avg_income')).firstMonths.length);
   const firstOf = c => ROWS.find(r => r.cohort === c).month;
   const lastFam = c => sinceJoining(COHORT(c), indOf('avg_income')).families;
   const fams = cs.reduce((s,c) => s + lastFam(c), 0);
-  const groups = groupsOf().length;
+  const settled = settledByCohort();
+  const groups = cs.reduce((s,c) => s + groupsOf(c).length, 0);
   const list = cs.map(firstOf).map(mLabel);
   $('intro').textContent = `Since ${list[0]}, ${fams} families in ${groups} community groups in Malawi have taken part in CII. They joined in ${cs.length} rounds (${list.slice(0,-1).join(', ')} and ${list[list.length-1]}). Every month, each family writes down its income, savings, debt and wellbeing in a family journal. This page shows how those figures have changed since families joined.`;
+
+  // tell readers when something is missing
+  const noPrice = monthsWithoutPrices(settled), warn = [];
+  if (liveError) warn.push('New journals could not be loaded just now, so this page shows the group report figures only.');
+  if (noPrice.length && MONEY.mode !== 'nominal') warn.push(`Prices and exchange rates for ${monthsText(noPrice)} are not loaded yet, so amounts for ${noPrice.length === 1 ? 'that month' : 'those months'} use the latest ones we have and may look too high.`);
+  $('warn').hidden = !warn.length; $('warn').textContent = warn.join(' ');
 
   // headline: the longest-running round of families
   const c1 = cs[0], inc = indOf('avg_income'), s1 = sinceJoining(COHORT(c1), inc);
@@ -122,7 +131,8 @@ function render(){
   document.querySelectorAll('#fShow button').forEach(b => b.classList.toggle('on', b.dataset.show === show));
   $('chartTitle').textContent = SHOW[show].title;
   const series = cs.map((c, si) => {
-    const rs = ROWS.filter(COHORT(c)), start = rs[0].month;
+    const rs = settled.filter(COHORT(c)); if (!rs.length) return {pts:[]};
+    const start = rs[0].month;
     const ms = [...new Set(rs.map(r => r.month))];
     return {name:`Joined ${mLabel(start)}`, color:COLORS[si % 4], pts: ms.map(m => ({m, x: mDiff(start, m) + 1, v: combine(rs.filter(r => r.month === m), cind)})).filter(p => p.v != null)};
   }).filter(s => s.pts.length);
@@ -140,11 +150,12 @@ function render(){
   const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
   const rate = Math.round(priceFor(MONEY.base).mwk_per_usd).toLocaleString('en');
   $('about').replaceChildren(...[
-    `Where the numbers come from. Families fill in a family journal every month. Figures to ${mLabel(lastReport)} come from the CII group reports; later months come from the journals sent through the CII reporting form.`,
-    `Rising prices. Prices in Malawi rose by about a quarter to a third each year from 2023 to 2025. To make amounts from different months comparable, every amount is shown in ${mLabel(MONEY.base)} prices, using the national consumer price index from Malawi's National Statistical Office. A few months of the index are estimated.`,
-    `US dollars. Dollar amounts use the official rate in ${mLabel(MONEY.base)} (about ${rate} kwacha to the dollar) and are rounded. They are a guide only.`,
+    `Where the numbers come from. Families fill in a family journal every month. Figures to ${mLabel(lastReport)} come from the CII group reports; later months come from the journals sent through the CII reporting form, and a month is added once at least three quarters of the families in every group have reported. Nov 2023 repeats the Oct 2023 figures in the original records. The number of families for May, Jul and Aug 2025 is taken from Jun 2025.`,
+    `Rising prices. Prices in Malawi rose by about a quarter to a third each year from 2023 to 2025. ${MONEY.mode === 'real' ? `To make amounts from different months comparable, every amount is shown in ${mLabel(MONEY.base)} prices` : `The "Adjusted for inflation" view shows every amount in ${mLabel(MONEY.base)} prices, so months can be compared`}, using the national consumer price index from Malawi's National Statistical Office. A few months of the index are estimated.`,
+    MONEY.mode === 'usd' ? `US dollars. Each amount uses the official rate of its own month and is rounded. They are a guide only.`
+      : `US dollars. Dollar amounts beside the adjusted figures use the official rate in ${mLabel(MONEY.base)} (about ${rate} kwacha to the dollar) and are rounded. The "US dollars" view uses the rate of each month instead.`,
     `Debt. Most CII families have some debt. Borrowing is not always a bad sign: it can pay for a business or school fees. The Analysis page shows how much families owe.`,
-    `Privacy. These are group averages. No family can be identified, and any group with fewer than 5 journals in a month shows no averages.`,
+    `Privacy. These are group averages, without names. New months with fewer than 5 journals from a group show no averages for it.`,
   ].map(x => { const [b, ...rest] = x.split('. '); const p = el('p'); p.append(el('b', {}, b + '. '), document.createTextNode(rest.join('. '))); return p; }),
   (() => { const p = el('p'); const a = el('a', {href:'dashboard.html'}, 'Analysis page'); p.append(document.createTextNode('For every indicator, group and month, see the '), a, document.createTextNode('.')); return p; })());
 }
