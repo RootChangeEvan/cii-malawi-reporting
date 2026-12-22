@@ -8,6 +8,7 @@ const CONFIG = {
   HISTORY: 'data/history-2023-2025.json',
   PRICES: 'data/prices.json',
   EVENTS: 'data/events.json',
+  PAYMENTS: 'data/payments.json',
 };
 const INCLUDE_TEST = new URLSearchParams(location.search).get('test') === '1';
 
@@ -36,6 +37,7 @@ const COLORS = ['var(--series-1)','var(--series-2)','var(--series-3)','var(--ser
 let ROWS = [];          // all group-month rows, both sources
 let EVENTS = [];
 let PRICES = {};        // month -> {cpi, mwk_per_usd, ...}
+let PAYMENTS = {};      // cohort -> month -> {report, investment} in US dollars per family
 let liveError = null;
 
 /* Money display. 'real' = kwacha in the prices of PRICE_BASE (adjusted for
@@ -108,11 +110,13 @@ const settledByCohort = () => cohorts().flatMap(c => settledRows(ROWS.filter(r =
 
 /* ---------------------------------------------------------------- data */
 async function load(){
-  const [h, pr, ev] = await Promise.all([
+  const [h, pr, ev, pay] = await Promise.all([
     fetch(CONFIG.HISTORY).then(r => r.json()),
     fetch(CONFIG.PRICES).then(r => r.json()).catch(() => ({months:{}})),
     fetch(CONFIG.EVENTS).then(r => r.json()).catch(() => ({events:[]})),
+    fetch(CONFIG.PAYMENTS).then(r => r.json()).catch(() => ({cohorts:{}})),
   ]);
+  PAYMENTS = pay.cohorts || {};
   PRICES = pr.months || {}; EVENTS = ev.events || [];
   ROWS = h.rows.map(r => { const o = {source:'reports'}; h.fields.forEach((f,i) => o[f] = r[i]); return o; });
   try {
@@ -211,9 +215,10 @@ function drawPlot(panel, series, o){
   // events: shaded spans first, then lines, so the data sits on top
   (o.events || []).forEach(e => {
     if (e.i2 != null){ svg.append(svgEl('rect', {x:X(e.i), y:m.t, width:Math.max(2, X(e.i2)-X(e.i)), height:H-m.t-m.b, fill:'var(--grid)', opacity:0.6})); }
+    else if (e.type === 'investment') svg.append(svgEl('line', {x1:X(e.i), x2:X(e.i), y1:m.t, y2:H-m.b, stroke:'var(--brand)', 'stroke-width':1.5, opacity:0.7}));
     else svg.append(svgEl('line', {x1:X(e.i), x2:X(e.i), y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, 'stroke-dasharray':'3 3'}));
     const k = marks.find(q => q.e === e), cx = k.cx, cy = 11 + 18*k.row;
-    svg.append(svgEl('circle', {cx, cy, r:8, fill:'var(--surface-1)', stroke:'var(--axis)', 'stroke-width':1}));
+    svg.append(svgEl('circle', {cx, cy, r:8, fill: e.type === 'investment' ? 'var(--wash)' : 'var(--surface-1)', stroke: e.type === 'investment' ? 'var(--brand)' : 'var(--axis)', 'stroke-width':1}));
     const t = svgEl('text', {x:cx, y:cy+4, 'text-anchor':'middle', class:'tick'}); t.style.fontSize = '11px'; t.style.fill = 'var(--text-primary)'; t.textContent = e.n; svg.append(t);
   });
   for (let v = 0; v <= top + 1e-9; v += step){
@@ -291,4 +296,17 @@ function moneyBar(onChange){
   try { const s = localStorage.getItem('cii-money'); if (s && MONEY_OPTS.some(o => o[0] === s)) MONEY.mode = s; } catch(_){}
   draw();
   document.querySelector('header').after(bar);
+}
+
+/* Payments received per family (US dollars) by a cohort from joining up to
+   and including month 'to'. */
+function paidBy(cohort, to){
+  const p = PAYMENTS[String(cohort)] || {}; let report = 0, investment = 0, investments = 0;
+  Object.entries(p).forEach(([m, v]) => { if (m > to) return; report += v.report || 0; if (v.investment){ investment += v.investment; investments++; } });
+  return {report, investment, investments, total: report + investment};
+}
+/* Months (from 1 = joining) in which a cohort received an investment. */
+function investmentMonths(cohort){
+  const p = PAYMENTS[String(cohort)] || {}, ms = Object.keys(p).sort(); if (!ms.length) return [];
+  return ms.filter(m => p[m].investment).map(m => ({m, rel: mDiff(ms[0], m) + 1, usd: p[m].investment}));
 }

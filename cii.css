@@ -120,3 +120,5 @@ details.filt > summary{cursor:pointer;font-weight:600;color:var(--brand);margin:
 .moneybar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--wash);border-bottom:1px solid var(--border);padding:8px 20px;font-size:14px}
 .moneybar .mnote{font-size:12px;color:var(--text-secondary);flex:1 1 260px}
 @media (max-width:640px){ .moneybar{padding:8px 12px} .moneybar .seg{width:100%} .moneybar .seg button{flex:1;padding:7px 4px} }
+.evkey b.inv{background:var(--wash);border-color:var(--brand)}
+.paid{font-size:12px;background:var(--wash);border-radius:8px;padding:6px 8px;margin:0 0 10px}

@@ -116,7 +116,7 @@ function eventsFor(xs){
     .map(e => ({...e, n: ++n, i: xi.get(e.month) ?? 0, i2: e.to ? (xi.get(e.to) ?? xs.length-1) : null}));
 }
 function eventKey(box, evs){
-  box.replaceChildren(...evs.map(e => { const li = el('li'); li.append(el('b', {}, String(e.n)), document.createTextNode(`${mLabel(e.month)}${e.to ? ' to ' + mLabel(e.to) : ''}: ${e.label}`)); return li; }));
+  box.replaceChildren(...evs.map(e => { const li = el('li'); li.append(el('b', {class: e.type === 'investment' ? 'inv' : ''}, String(e.n)), document.createTextNode(`${mLabel(e.month)}${e.to ? ' to ' + mLabel(e.to) : ''}: ${e.label}`)); return li; }));
 }
 
 /* -------------------------------------------------------------- filters */
@@ -150,6 +150,8 @@ function renderSince(){
     const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(d.name));
     const months = mDiff(inc.firstMonths[0], inc.lastMonths[inc.lastMonths.length-1]) + 1;
     card.append(h, el('div', {class:'meta'}, `Joined ${monthsText(inc.firstMonths)} · latest ${monthsText(inc.lastMonths)} · ${months} months · ${inc.families} families`));
+    const coh = ROWS.find(d.filter)?.cohort, lastM = inc.lastMonths[inc.lastMonths.length-1], paid = paidBy(coh, lastM);
+    if (paid.total) card.append(el('div', {class:'paid'}, `Received by ${mLabel(lastM)}: $${paid.total.toLocaleString('en')} per family` + (paid.investments ? `, made up of $${paid.report.toLocaleString('en')} in monthly journal payments and $${paid.investment.toLocaleString('en')} from ${paid.investments} ${paid.investments === 1 ? 'investment' : 'investments'}.` : ', all from monthly journal payments. No investment yet.')));
     const dl = el('dl');
     SINCE.forEach(k => {
       const ind = indOf(k), s = sinceJoining(d.filter, ind, hi);

@@ -43,6 +43,7 @@ Still to do:
 
 ### Prices and events (update these by hand)
 - `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
+- `data/payments.json`: what each family is paid, by cohort and month (US dollars): the monthly journal payment and the $125 investments. From the "2025-2028 Payments" sheet; group-level only.
 - `data/events.json`: events drawn on the Analysis timeline (cohort starts, devaluation, data gaps). Add cash transfer dates here.
 
 ## Analysis page (`dashboard.html`)

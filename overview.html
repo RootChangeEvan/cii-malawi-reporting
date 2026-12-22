@@ -45,6 +45,8 @@ main{max-width:980px}
     <p class="sub" id="chartSub"></p>
     <div class="legend" id="legend"></div>
     <div class="chart-wrap" id="chartWrap"></div>
+    <ul class="evkey" id="evKey"></ul>
+    <p class="note">Every family also receives $25 a month for sending its journal.</p>
     <button class="link" id="toggleTable">Show the numbers as a table</button>
     <div class="scroll" id="tableBox" hidden></div>
   </section>
@@ -107,6 +109,8 @@ function render(){
     const card = el('div', {class:'sj'});
     const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(`Joined ${mLabel(firstOf(c))}`));
     card.append(h, el('div', {class:'meta'}, `${s.families} families in ${groupsOf(c).length} groups · ${m} months of journals`));
+    const lastM = s.lastMonths[s.lastMonths.length-1], paid = paidBy(c, lastM);
+    if (paid.total) card.append(el('div', {class:'paid'}, `Each family had received $${paid.total.toLocaleString('en')} from CII by ${mLabel(lastM)}` + (paid.investments ? `: $${paid.report.toLocaleString('en')} for sending monthly journals and $${paid.investment.toLocaleString('en')} as ${paid.investments === 1 ? 'an investment' : paid.investments + ' investments'}.` : ' for sending monthly journals.' + (investmentMonths(c).length ? ` Their first investment was planned for ${mLabel(investmentMonths(c)[0].m)}.` : ''))));
     const dl = el('dl');
     [['avg_income','Monthly income'],['avg_savings','Monthly savings'],['pct_debt','Families with debt'],['biz_people','Business owners per 100 families']].forEach(([k, lab]) => {
       const ind = indOf(k);
@@ -141,7 +145,11 @@ function render(){
   const lg = $('legend'); lg.replaceChildren(...series.map(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); return sp; }));
   const wrap = $('chartWrap'); wrap.replaceChildren(); const panel = el('div', {class:'panel'}); wrap.append(panel);
   const W = wrap.clientWidth || 800;
-  drawPlot(panel, series, {xs, top, step, ind:cind, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true});
+    // investments come at the same month after joining for every round: mark them once
+  const inv = [...new Map(cs.flatMap(c => investmentMonths(c)).filter(v => v.rel <= xs.length).map(v => [v.rel, v])).values()];
+  const evs = inv.map((v, k) => ({n: k+1, i: v.rel - 1, type:'investment', label:`$${v.usd} investment per family`}));
+  drawPlot(panel, series, {xs, top, step, ind:cind, H: Math.max(240, Math.min(340, W*0.45)), named:false, rel:true, events:evs});
+  const key = $('evKey'); key.replaceChildren(...evs.map(e => { const li = el('li'); li.append(el('b', {class:'inv'}, String(e.n)), document.createTextNode(`Month ${e.i+1}: ${e.label}`)); return li; }));
   $('chartSub').textContent = SHOW[show].sub() + ' Each line starts in the month those families joined, so you can compare them at the same stage.';
   const t = el('table'), hr = el('tr'); hr.append(el('th', {}, 'Month in CII'), ...series.map(s => el('th', {}, s.name))); t.append(hr);
   xs.forEach(x => { const tr = el('tr'); tr.append(el('td', {}, String(x))); series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, cind.unit) : '–')); }); t.append(tr); });
