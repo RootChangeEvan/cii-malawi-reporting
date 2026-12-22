@@ -95,7 +95,7 @@
 <script>
 const HEALTH_ALL = IND.filter(i => i.good != null).map(i => i.k);
 const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', layout:'auto', cmp:'3', table:false,
-  cols:['avg_income','avg_savings','debt_burden','pct_debt','income_satisfaction']};
+  cols:['avg_income','avg_savings','debt_burden','income_satisfaction']};
 { const q = new URLSearchParams(location.search).get('ind'); if (q && indOf(q)) state.ind = q; }   // e.g. ?ind=debt_burden
 const phone = () => matchMedia('(max-width:640px)').matches;
 
@@ -160,10 +160,11 @@ function buildSide(){
   if (focus) box.querySelector(`button[data-cohort="${focus.cohort}"][data-group="${focus.group}"]`)?.focus();
   $('pageTitle').textContent = state.group !== 'all' ? `${state.group} (${cohortName(ROWS.find(r => r.group_name === state.group)?.cohort)})` : state.cohort === 'all' ? 'All groups' : cohortName(+state.cohort);
 }
-/* Month strip: click a first month, then a last month. */
+/* Month strip: a click shows that month straight away; a second click on another
+   month shows every month between the two. */
 let pickFrom = null;
 function buildStrip(){
-  const box = $('strip'), ms = allMonths(), [lo, hi] = pickFrom ? [pickFrom, pickFrom] : monthBounds(), out = [];
+  const box = $('strip'), ms = allMonths(), [lo, hi] = monthBounds(), out = [];
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.m : null, left = box.scrollLeft, first = !box.childNodes.length;
   ms.forEach((m, i) => {
     if (i === 0 || m.slice(5) === '01') out.push(el('span', {style:`grid-column:${i+1} / span 3`}, m.slice(0,4)));
@@ -172,7 +173,7 @@ function buildStrip(){
   });
   box.replaceChildren(...out); box.scrollLeft = first ? box.scrollWidth : left;
   if (had) box.querySelector(`button[data-m="${had}"]`)?.focus();
-  $('stripText').textContent = pickFrom ? `From ${mLabel(pickFrom)}. Now click the last month.` : `Showing ${lo === hi ? mLabel(lo) : mLabel(lo) + ' to ' + mLabel(hi)}. To change it, click a first month, then a last month.`;
+  $('stripText').textContent = pickFrom ? `Showing ${mLabel(pickFrom)}. Click another month to show the months in between.` : `Showing ${lo === hi ? mLabel(lo) : mLabel(lo) + ' to ' + mLabel(hi)}. Click a month to see just that month.`;
 }
 
 /* ---------------------------------------------------------- since joining */
@@ -347,7 +348,12 @@ function renderHealth(){
     const cells = cols.map(k => {
       const ind = indOf(k);
       const now = combine(rs.filter(r => r.month === last), ind), before = combine(rs.filter(r => r.month === prevM), ind);
-      if (now == null) return {ind, v:'–', cls:'n', text:'Not recorded'};
+      if (now == null){
+        // not in this month: show the group's latest figure with its month, without comparing it
+        const ms = [...new Set(rs.map(r => r.month))].reverse(), m0 = ms.find(m => combine(rs.filter(r => r.month === m), ind) != null);
+        if (!m0) return {ind, v:'–', cls:'n', text:"Not in this group's reports", title:`No ${ind.label.toLowerCase()} figure in this group's reports so far`};
+        return {ind, v:`${fmt(combine(rs.filter(r => r.month === m0), ind), ind.unit)} (${mLabel(m0)})`, cls:"n", text:"Not in later reports", title:`Not recorded for ${mLabel(last)}${last >= '2025-05' && last <= '2025-08' ? ' (left out of the May to Aug 2025 report charts)' : ''}. Not compared.`};
+      }
       const ch = describeChange(ind, before, now, {none:'No comparison'});
       return {ind, v: fmt(now, ind.unit), cls: ch.cls, text: ch.text.replace(': ', ', ').replace('= About the same', '= Same'), title: before != null ? `${mLabel(prevM)}: ${fmt(before, ind.unit)}` : `No figure for ${mLabel(prevM)}`};
     });
@@ -421,8 +427,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.cohort){ state.cohort = b.dataset.cohort; state.group = b.dataset.group; pickFrom = null; renderAll(); }
   else if (b.dataset.m){
-    if (!pickFrom){ pickFrom = b.dataset.m; buildStrip(); return; }
-    [state.from, state.to] = [pickFrom, b.dataset.m].sort(); state.range = 'custom'; pickFrom = null; renderAll();
+    const m = b.dataset.m;
+    if (pickFrom && pickFrom !== m){ [state.from, state.to] = [pickFrom, m].sort(); pickFrom = null; }
+    else { state.from = state.to = m; pickFrom = m; }
+    state.range = 'custom'; renderAll();
   }
   else if (b.dataset.r){ state.range = b.dataset.r; pickFrom = null; renderAll(); }
   else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
