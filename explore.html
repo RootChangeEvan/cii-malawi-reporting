@@ -64,13 +64,16 @@ const STARTERS = [
   ['Debt', ['Is debt becoming a problem for any group?', 'What happens to debt after each investment?']],
   ['Test what we think', ['Which insights in the log are weakest, and what would settle them?', 'What should we ask families next, and why?']],
 ];
+// Not a secret: it opens the page for anyone while the "CII team" row in
+// explore_access is active. Set that row's active to false to go back to private links.
+const OPEN = 'open-to-everyone-until-shared-outside-the-team';
 let token = '', insights = [], ready = false, busy = false, view = 'ask';
 const turns = [];   // {q, a, next, figures, logged:[no], error, status}
 
 /* ------------------------------------------------------------- service */
 async function call(body){
   const r = await fetch(FN, {method:'POST', headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_KEY}, body:JSON.stringify({token, ...body})});
-  if (r.status === 401){ try { localStorage.removeItem(KEY); } catch(_){} const why = "This link isn't active any more. Ask Evan for a new one."; lock(why); throw new Error(why); }
+  if (r.status === 401){ try { localStorage.removeItem(KEY); } catch(_){} const why = token === OPEN ? $('lockedText').textContent : "This link isn't active any more. Ask Evan for a new one."; lock(why); throw new Error(why); }
   return r;
 }
 async function callJson(body){ const r = await call(body), j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Try again in a minute.'); return j; }
@@ -266,11 +269,11 @@ $('logFilter').addEventListener('change', renderLog);
   STARTERS.forEach(([t, qs]) => { const g = el('div', {class:'sgroup'}); g.append(el('h3', {}, t), ...qs.map(starter)); $('starters').append(g); $('sideStarters').append(el('b', {}, t), ...qs.map(q => el('button', {type:'button', 'data-q':q}, q))); });
 }
 (async () => {
-  // the private link is explore.html#k=...; keep it on this device and take it out of the address bar
+  // a private link is explore.html#k=...; keep it on this device and take it out of the address bar
   const m = /[#&]k=([\w-]+)/.exec(location.hash);
   try { if (m) localStorage.setItem(KEY, m[1]); token = localStorage.getItem(KEY) || ''; } catch(_){}
   if (m){ token = m[1]; history.replaceState(null, '', location.pathname + location.search); }
-  if (!token) return lock();
+  token ||= OPEN;
   try {
     const s = await callJson({action:'start'}); insights = s.insights; ready = s.ready;
     $('app').hidden = false; $('notReady').hidden = ready;
