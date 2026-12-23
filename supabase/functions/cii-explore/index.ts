@@ -5,7 +5,8 @@
 // request body and checked here, so deploy with JWT verification off.
 // Reads: the group figures in data/*.json, dashboard_rows (group-level only) and
 // the insight log. It never reads families, journals or staff.
-// Secret to set in Supabase (Edge Functions > Secrets): ANTHROPIC_API_KEY.
+// Secret to set in Supabase (Edge Functions > Secrets): ANTHROPIC_API_KEY,
+// or CII_Explore, the name it was first saved under in cii-malawi.
 // Optional: EXPLORE_MODEL, EXPLORE_DAILY_LIMIT (questions a day, default 100).
 //
 // Replies to "ask" are one JSON object per line: {status} while it works, then
@@ -15,6 +16,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { INDICATORS, lookup, makeData } from "./figures.js";
 
 const env = (k: string, d = "") => Deno.env.get(k) || d;
+const API_KEY = (env("ANTHROPIC_API_KEY") || env("CII_Explore")).trim();
 const MODEL = env("EXPLORE_MODEL", "claude-opus-5-6");
 const DAILY_LIMIT = Number(env("EXPLORE_DAILY_LIMIT", "100"));
 const DATA_URL = env("EXPLORE_DATA_URL", "https://rootchangeevan.github.io/cii-malawi-reporting/data/");
@@ -173,7 +175,7 @@ async function ask(body: any, who: { id: number }, send: (o: unknown) => void) {
   const question = String(body.question ?? "").trim();
   if (!question) throw new Say("Type a question first.");
   if (question.length > MAX_QUESTION) throw new Say(`Please keep the question under ${MAX_QUESTION} characters.`);
-  if (!env("ANTHROPIC_API_KEY")) throw new Say("Questions aren't switched on yet: the Claude API key still has to be added in Supabase.", 503);
+  if (!API_KEY) throw new Say("Questions aren't switched on yet: the Claude API key still has to be added in Supabase.", 503);
   const { count, error } = await db.from("explore_questions").select("id", { count: "exact", head: true }).gte("asked_at", today());
   if (error) throw new Error(error.message);
   if ((count ?? 0) >= DAILY_LIMIT) throw new Say(`Today's limit of ${DAILY_LIMIT} questions has been reached. It resets at midnight UTC.`, 429);
@@ -184,7 +186,7 @@ async function ask(body: any, who: { id: number }, send: (o: unknown) => void) {
   try {
     send({ status: "Reading the evidence" });
     const [{ d, events, payments }, insights] = await Promise.all([loadData(), loadInsights()]);
-    const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY"), ...(env("ANTHROPIC_BASE_URL") && { baseURL: env("ANTHROPIC_BASE_URL") }) });
+    const client = new Anthropic({ apiKey: API_KEY, ...(env("ANTHROPIC_BASE_URL") && { baseURL: env("ANTHROPIC_BASE_URL") }) });
     const past = (Array.isArray(body.history) ? body.history : []).filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m.content === "string" && m.content.trim())
       .slice(-10).map((m: any) => ({ role: m.role, content: m.content.slice(0, 6000) }));
     while (past.length && past[0].role !== "user") past.shift();
@@ -250,7 +252,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({})), token = typeof body.token === "string" ? body.token : "";
     const who = token.length >= 32 ? ok(await db.from("explore_access").select("id,name").eq("token", token).eq("active", true).maybeSingle()) as any : null;
     if (!who) return json({ error: "This link isn't active. Ask Evan for a new one.", signed_out: true }, 401);
-    if (body.action === "start") return json({ name: who.name, ready: !!env("ANTHROPIC_API_KEY"), insights: await loadInsights() });
+    if (body.action === "start") return json({ name: who.name, ready: !!API_KEY, insights: await loadInsights() });
     if (body.action === "save_insight") { await saveInsight(body, who.name); return json({ insights: await loadInsights() }); }
     if (body.action !== "ask") return json({ error: "Unknown action" }, 400);
     const enc = new TextEncoder();
