@@ -69,5 +69,5 @@ The CII team asks questions in plain words, and Claude answers from the group fi
 ### Setup
 1. Apply `db/005_explore.sql`. Load the first insights from the private seed file kept in the project folder.
 2. Deploy `supabase/functions/cii-explore` with JWT verification off (the function checks the private link itself).
-3. In Supabase, under Edge Functions > Secrets, add `ANTHROPIC_API_KEY`. Never put the key in this repository or in a page. Optional: `EXPLORE_MODEL` (default `claude-opus-5-6`) and `EXPLORE_DAILY_LIMIT` (questions a day for the whole team, default 100).
+3. In Supabase, under Edge Functions > Secrets, add `ANTHROPIC_API_KEY` (in cii-malawi it is saved as `CII_Explore`, which also works). Never put the key in this repository or in a page. Optional: `EXPLORE_MODEL` (default `claude-opus-5-6`) and `EXPLORE_DAILY_LIMIT` (questions a day for the whole team, default 100).
 4. Add a row to `explore_access` for each person and send them their link.
