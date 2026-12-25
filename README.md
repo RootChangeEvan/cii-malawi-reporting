@@ -37,25 +37,23 @@ Still to do:
 - In a phone-sized Chrome window: a full journal filled in with no signal, the page reloaded while offline, then sent once the signal came back. All answers landed in the database.
 
 ## Dashboard pages
-- `overview.html` is the Overview, for funders and the public. It shows change since joining for each round of families, in prices adjusted for inflation, one income chart and notes on the numbers. Its intro is built from the data; add a sentence on what CII gives families, and a family story (with consent) where the page marks it.
-- `dashboard.html` is the Analysis page, for the Root Change team. Details below.
-- `cii-core.js` and `cii.css` are shared by both pages. When either changes, raise the `?v=` number where the pages load it, so nobody gets a new page with an old stylesheet.
+- `dashboard.html` holds four pages, one per tab: Savings, Income, Debt and Family life (`#savings`, `#income`, `#debt`, `#life`). It replaced the separate Overview and Analysis pages; `overview.html` now only sends people there, and old links such as `dashboard.html?ind=debt_burden` open the right tab.
+- Every page has the same order: one finding, one main chart, supporting charts, group by group, "What we can't say yet", then "Every number" (any measure by month, for each round or group, a table and a CSV download).
+- `pages.js` and `pages.css` are the code and extra styles for these pages.
+- `cii-core.js` and `cii.css` are shared by these pages and Explore the Evidence. When either changes, raise the `?v=` number where the pages load it, so nobody gets a new page with an old stylesheet.
 - Look: dark green `#06402b` and yellow `#ffc93c`, rounded cards, Figtree (kept in `fonts/`, open licence, so no outside font service is used). The form uses the phone's own font to stay light. Its styles are inside `index.html`.
 
 ### Prices and events (update these by hand)
 - `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
 - `data/payments.json`: what each family is paid, by cohort and month (US dollars): the monthly journal payment and the $125 investments. From the "2025-2028 Payments" sheet; group-level only.
-- `data/events.json`: events drawn on the Analysis timeline (cohort starts, devaluation, data gaps). Add cash transfer dates here.
+- `data/events.json`: a dated list of cohort starts, investments, the devaluation and data gaps, read by Explore the Evidence.
 
-## Analysis page (`dashboard.html`)
-- Money can be shown adjusted for prices (default), as reported, or in US dollars.
-- Since joining CII: each cohort's (or group's) first month against its latest month.
-- Latest month tiles, trends with event markers, four key indicators side by side, a table of every group (choose columns, compare with last month, 3 months, a year or when they joined; cards on a phone), and a CSV download.
-- Shows group results by month: income, savings, debt, satisfaction scores, income by source and household size, for all cohorts, one cohort or one group.
-- Data: `data/history-2023-2025.json` (group figures from the June 2023 to August 2025 reports) plus live figures from the journals, through the Supabase function `dashboard_rows`. Published report figures are never replaced by journals. A new month counts in "since joining" and on the Overview once at least 75% of the families in every group being compared have reported (`MIN_REPORTED` in `cii-core.js`). If a group stops for good, take it into account there, because the cohort waits for it.
-- Definitions match the old reports. Average savings is across all reporting families. Average debt is across families that have debt. When groups are combined, each group is weighted by its number of families.
-- Income by source is the average per earner in each family, across families that have that kind of income, as in the old reports.
-- Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows the count but no averages, and debt and income-by-source averages need at least 5 families with that debt or income.
+### Where the figures come from
+- Lines, group comparisons and "Every number" are worked out from `data/history-2023-2025.json` (group reports, Jun 2023 to Aug 2025) plus live journals through the Supabase function `dashboard_rows`. Published report figures are never replaced by journals. A new month counts once at least 75% of the families in every group being compared have reported (`MIN_REPORTED` in `cii-core.js`). If a group stops for good, take it into account there, because the cohort waits for it.
+- `data/family-findings.json` holds the family-by-family counts: families earning more or less, size of debt, where they save, goals and so on. They were counted once from the journals to April 2025 and are cohort totals only. The headlines and tabs use them. To keep them up to date from new journals, `dashboard_rows` needs a matching summary added.
+- Charts are always adjusted for inflation. The money switch (adjusted, actual, US dollars) is in "Every number".
+- Definitions match the old reports. Average savings is across all reporting families. Average debt is across families that have debt. When groups are combined, each group is weighted by its number of families. Income by source is the average across families that have that kind of income.
+- Privacy: only group-level figures leave the database. A group-month with fewer than 5 journals shows no averages, and debt and income-by-source averages need at least 5 families.
 - Add `?test=1` to the address to include the test group.
 
 ## Explore the Evidence (`explore.html`)
