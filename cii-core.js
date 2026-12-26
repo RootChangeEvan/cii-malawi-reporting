@@ -1,5 +1,5 @@
-/* CII Malawi: shared data, formatting and chart code for the Overview
-   (overview.html) and Analysis (dashboard.html) pages.
+/* CII Malawi: shared data, formatting and chart code for the four pages
+   (dashboard.html, pages.js) and Explore the Evidence.
 
    CONFIG. The publishable key can only read group-level summaries. */
 const CONFIG = {

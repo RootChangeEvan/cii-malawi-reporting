@@ -3,444 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CII Malawi: analysis</title>
+<title>CII Malawi: savings, income, debt and family life</title>
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=3">
+<link rel="stylesheet" href="cii.css?v=4">
+<link rel="stylesheet" href="pages.css?v=1">
 </head>
 <body class="viz-root">
-<div class="shell">
-<div class="side"><div class="side-in">
-  <div class="brand">CII Malawi</div>
-  <nav aria-label="Pages"><a href="overview.html">Overview</a><a href="dashboard.html" aria-current="page">Analysis</a><a href="explore.html">Explore the Evidence</a></nav>
-  <div class="gl" id="groupList" role="group" aria-label="Choose a cohort or group"></div>
+<div class="band"><div class="in">
+<div class="top"><div class="brand">CII Malawi</div><a href="explore.html">Explore the Evidence</a></div>
+<nav aria-label="Pages" class="pages" id="nav"></nav>
+<h1 id="h"></h1><p class="lede" id="l"></p>
 </div></div>
-<main>
-  <h1 id="pageTitle">Analysis</h1>
-  <div id="money"></div>
-  <div id="banner" class="banner" hidden></div>
+<main class="in">
 
-  <details class="filt phoneonly" id="filtBox">
-    <summary>Choose groups and months</summary>
-    <div class="filters" role="group" aria-label="Filters">
-      <label>Cohort<select id="fCohort"></select></label>
-      <label>Group<select id="fGroup"></select></label>
-      <label>From<select id="fFrom"></select></label>
-      <label>To<select id="fTo"></select></label>
-    </div>
-  </details>
-  <section class="card stripcard" aria-label="Months shown">
-    <div class="strip-top"><span id="stripText" aria-live="polite"></span><span class="seg" id="fRange"><button data-r="all">All time</button><button data-r="12">Last 12 months</button></span></div>
-    <div class="strip" id="strip"></div>
-  </section>
+<section id="savings" hidden>
+ <div class="card"><h2>How much of their income families save</h2><p class="sub">Money saved in the month as a share of income that month, lined up by months since joining.</p><div class="key" data-ck></div><svg data-line="rate" role="img" aria-label="Savings as a share of income by month since joining"></svg><div class="read" aria-live="polite"></div><p class="note">The first families' line jumps to 61% in month 13, when they received a $125 investment. So some of the money saved may be CII's.</p></div>
+ <div class="g"><div class="col"><div class="card"><h2>Hardly anyone goes a month without saving now</h2><p class="sub">Journals that reported nothing saved that month.</p><div class="db" data-db="zero"></div></div>
+<div class="card"><h2>Savings group payouts go to food first</h2><p class="sub">What families planned to use the payout for, Feb to Apr 2025. 166 answers; some named more than one use.</p><div class="bars" data-bars="payout"></div></div></div>
+<div class="card"><h2>Savings are moving from home to savings groups</h2><p class="sub">Where families keep their savings. Some use both.</p><div class="db" data-db="where"></div><p class="note">Banks are almost unused: 6 of 299 journals in Feb to Apr 2025.</p></div></div>
+<div class="card"><h2><span data-t="sav"></span></h2><p class="sub">Average saved each month per family, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="db w" data-db="gsav"></div><p class="note">Tadala's and Tizidalire's rises to mid-2025 were the largest. Both groups also had the biggest rises in income.</p></div>
+ <div class="card gap"><h2>What we can't say yet</h2><ul><li>How much families have put away in total. The journal asks what was saved this month, not the balance.</li><li>Whether CII's payments are counted in the amount saved.</li><li>Where savings are kept, and what payouts pay for, after April 2025.</li></ul></div>
+</section>
 
-  <h2 class="sec" style="margin-top:0">Latest month</h2>
-  <p class="period" id="period"></p>
-  <div class="tiles" id="tiles"></div>
+<section id="income" hidden>
+ <div class="card"><h2>What happened to each family's income</h2><p class="sub">Each dot is one family. First three months in CII compared with Feb to Apr 2025, after inflation. "About the same" means within 10%.</p><div class="key"><span><i style="background:var(--bar)"></i>Earning more</span><span><i style="background:var(--pale)"></i>About the same</span><span><i style="background:var(--down)"></i>Earning less</span></div><div class="who" id="who"></div></div>
+ <div class="card"><h2>Average income since joining</h2><p class="sub">Thousand kwacha a month in <span data-base>Aug 2025</span> prices, lined up by months since joining.</p><div class="key" data-ck></div><svg data-line="income" role="img" aria-label="Average income by month since joining"></svg><div class="read" aria-live="polite"></div></div>
+ <div class="g"><div class="col"><div class="card"><h2>The gap between families widened</h2><p class="sub">Average monthly income of the lowest, middle and highest earners in each period, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="db" data-db="spread"></div><p class="note">These are not the same families in both periods. On average, the families who started lowest moved up.</p></div>
+<div class="card"><h2>What the businesses are</h2><p class="sub">Share of the 835 business entries in journals, May 2024 to Apr 2025.</p><div class="bars" data-bars="types"></div></div></div>
+<div class="col"><div class="card"><h2>Families with a business earn more</h2><p class="sub">The middle family's monthly income, Feb to Apr 2025, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="bars" data-bars="biz"></div><p class="note">We can't tell which came first, the business or the higher income. The two-business figure covers only 23 journals from the families who joined in 2023.</p></div>
+<div class="card"><h2><span data-t="inc"></span></h2><p class="sub">Average monthly income, first three months and latest three, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="db" data-db="ginc"></div><p class="note">Tadala's income jumped unusually in June 2025.</p></div></div></div>
+ 
+ <div class="card gap"><h2>What we can't say yet</h2><ul><li>Whether families count CII's $25 a month as income.</li><li>What each kind of business earns. Most entries leave the amount blank.</li><li>How incomes are spread after April 2025, when only group averages are available.</li><li>How much of the rise in the first families' income comes from the new income questions used from May 2024.</li></ul></div>
+</section>
 
-  <section class="card">
-    <h2>How each group is doing</h2>
-    <p class="sub" id="healthSub"></p>
-    <div class="filters" style="margin-bottom:8px">
-      <label>Compare with<span class="seg" id="fCmp"><button data-c="1">Last month</button><button data-c="3">3 months before</button><button data-c="12">A year before</button><button data-c="join">When they joined</button></span></label>
-    </div>
-    <div class="scroll" id="health"></div>
-    <details class="more"><summary>Choose the columns</summary>
-    <div class="chips" id="cols" role="group" aria-label="Columns to show"></div>
-    </details>
-    <div class="key" aria-label="How to read the table">
-      <span><b class="tag g">✓ Better</b> good for families, such as more income or savings, or less debt</span>
-      <span><b class="tag d">✗ Worse</b> bad for families, such as less income or more debt</span>
-      <span><b class="tag">= Same</b> little or no change</span>
-      <span><b class="n">No comparison</b> no figure for the earlier month</span>
-    </div>
-    <p class="note">Under each figure is how it changed. For money, the percent it went up or down. For shares of families, the earlier share: "up from 33%" means 33% of families then and the figure shown now. For debt, going up is worse.</p>
-  </section>
+<section id="debt" hidden>
+ <div class="card"><h2>How heavy debt is for each family</h2><p class="sub">Families by how much they owe, compared with what they earn in a month. 50 families in each bar.</p><div class="key" id="dk"></div><div class="stack" id="ds"></div><p class="note">Average debt and average income over each three-month period.</p></div>
+ <div class="card"><h2>Debt as a share of a month's income</h2><p class="sub">Everything families owe, against everything they earn in a month. 50% means MK 50 owed for every MK 100 earned.</p><div class="key" data-ck></div><svg data-line="burden" role="img" aria-label="Debt as a share of a month's income, by month since joining"></svg><div class="read" aria-live="polite"></div><p class="note">For the first families, debt was about as heavy in months 17 to 24 as when they joined. It fell only in June and July 2025, so it is too early to call that a trend. Families who joined in 2025 leave out Namahiya, which has no usable debt figures.</p></div>
+ <div class="card"><h2>More of the borrowing is from savings groups</h2><p class="sub">Who families with debt owe. A family can owe more than one.</p><div class="db w" data-db="lender"></div><p class="note">Only one journal in Feb to Apr 2025 named a moneylender.</p></div>
+<div class="card"><h2><span data-t="bur"></span></h2><p class="sub">Debt as a share of a month's income, first three months and latest three.</p><div class="db w" data-db="gbur"></div></div>
+ <div class="card gap"><h2>What we can't say yet</h2><ul><li>What families borrow for. The journal does not ask.</li><li>Whether they struggle to repay. A loan for stock and a loan for food look the same here.</li><li>How many families owe more than a month's income after April 2025.</li></ul></div>
+</section>
 
-  <h2 class="sec">Since joining CII</h2>
-  <p class="secsub" id="sinceSub"></p>
-  <div class="since" id="since"></div>
-
-  <section class="card">
-    <h2>Trends</h2>
-    <p class="sub" id="trendSub"></p>
-    <div class="filters" style="margin-bottom:8px">
-      <label>Indicator<select id="fInd"></select></label>
-      <label>Line up by<span class="seg" id="fAxis"><button data-a="cal">Calendar month</button><button data-a="rel">Months in CII</button></span></label>
-      <label>Layout<span class="seg" id="fLayout"><button data-l="auto">Automatic</button><button data-l="one">One chart</button><button data-l="split">One chart each</button></span></label>
-    </div>
-    <div class="legend" id="legend"></div>
-    <div class="chart-wrap" id="chartWrap"></div>
-    <ul class="evkey" id="evKey"></ul>
-    <p class="note" id="layoutNote" hidden></p>
-    <button class="link" id="toggleTable">Show the numbers as a table</button>
-    <div class="scroll" id="trendTable" hidden></div>
-  </section>
-
-  <section class="card">
-    <h2>Key indicators together</h2>
-    <p class="sub">Income, savings, debt burden and families with debt side by side for the same selection, each on its own scale, so you can see whether they move together.</p>
-    <div class="legend" id="legend4"></div>
-    <div class="multi four" id="four"></div>
-    <ul class="evkey" id="evKey4"></ul>
-  </section>
-
-  <p><button class="btn" id="csv">Download the numbers (CSV)</button></p>
-  <p class="note" id="sources"></p>
+<section id="life" hidden>
+ <div class="card"><h2>Families who say their income covers food and other needs</h2><p class="sub">Share of journals whose own words say the family can feed itself or meet its needs from its income.</p><div class="key" data-ck2></div><svg data-line="enough" role="img" aria-label="Share of families saying their income covers needs, by month"></svg><div class="read" aria-live="polite"></div><p class="note">The first families earned about the same in April 2024 and April 2025 after inflation, yet far fewer said it was enough. The reason most often written is the high cost of living. The answers use very similar wording, so they were probably summarised by whoever typed them in.</p></div>
+ <div class="card"><h2>Every satisfaction score rose</h2><p class="sub">Average score out of 10. First three months and Feb to Apr 2025, families who joined in 2023 and 2024.</p><div class="db w" data-db="scores"></div><p class="note">The latest scores are from Mar 2025, except income and family time. Scores climbed fastest in the first two or three months, in every round. Part of the rise may be families getting used to the questions.</p></div>
+<div class="g"><div class="card"><h2>A better house is the goal families name most</h2><p class="sub">Goals for the next year or more, Mar 2025. 100 families; some named several.</p><div class="bars" data-bars="goals"></div></div>
+<div class="card"><h2>The first investment went to food and farming</h2><p class="sub">What families said they used the first $125 for. 95 families; most named several.</p><div class="bars" data-bars="inv"></div></div></div>
+<div class="card"><h2>In families' own words</h2><p class="sub" style="margin-bottom:0">One short family story each quarter will go here, chosen by the Malawi team and shared with the family's consent.</p></div>
+ <div class="card gap"><h2>What we can't say yet</h2><ul><li>Who helps families, beyond CII. Few filled in that part of the journal.</li><li>What families did about their goals. Most answers just say "we are saving money".</li><li>Why families are healthy or not. Nearly every answer says "we are all in good health".</li><li>Anything about goals or reasons after April 2025, until new journals arrive.</li></ul></div>
+</section>
+<section class="card all" id="all" aria-label="Every number">
+ <h2>Every number</h2><p class="sub">Pick a measure to see it month by month, for each round of families or each group.</p>
+ <div class="filters"><label>Measure<select id="aInd"></select></label><label>Families<select id="aWho"></select></label></div>
+ <div id="money"></div>
+ <div class="legend" id="aKey"></div><div class="chart-wrap" id="aChart"></div>
+ <button class="link" id="aToggle" aria-expanded="false">Show the numbers as a table</button>
+ <div class="scroll" id="aTable" hidden></div>
+ <p style="margin-top:8px"><button class="btn" id="csv">Download all the numbers (CSV)</button></p>
+</section>
+<p class="banner" id="warn" hidden></p>
+<footer id="foot"></footer>
 </main>
-</div>
-
-<script src="cii-core.js?v=3"></script>
-<script>
-const HEALTH_ALL = IND.filter(i => i.good != null).map(i => i.k);
-const state = {cohort:'all', group:'all', range:'all', from:null, to:null, ind:'avg_income', axis:'cal', layout:'auto', cmp:'3', table:false,
-  cols:['avg_income','avg_savings','debt_burden','income_satisfaction']};
-{ const q = new URLSearchParams(location.search).get('ind'); if (q && indOf(q)) state.ind = q; }   // e.g. ?ind=debt_burden
-const phone = () => matchMedia('(max-width:640px)').matches;
-
-/* --------------------------------------------------------------- scope */
-function groupsInScope(){
-  return [...new Map(ROWS.filter(r => state.cohort === 'all' || r.cohort == state.cohort)
-    .map(r => [r.group_name, r.cohort])).entries()].sort((a,b) => a[1]-b[1] || a[0].localeCompare(b[0]));
-}
-function allMonths(){ return [...new Set(ROWS.map(r => r.month))].sort(); }
-function scopeRows(){ return ROWS.filter(r => (state.cohort === 'all' || r.cohort == state.cohort) && (state.group === 'all' || r.group_name === state.group)); }
-function monthBounds(){
-  const scoped = [...new Set(scopeRows().map(r => r.month))].sort();
-  const ms = scoped.length ? scoped : allMonths(), last = ms[ms.length-1];
-  if (state.range === '12') return [mAdd(last, -11), last];
-  if (state.range === 'custom' && state.from && state.to) return [state.from <= state.to ? state.from : state.to, state.to >= state.from ? state.to : state.from];
-  return [ms[0], last];
-}
-function inRange(m){ const [lo, hi] = monthBounds(); return m >= lo && m <= hi; }
-/* Units shown: one per cohort (all cohorts), per group (one cohort), or one group. */
-function seriesDefs(){
-  if (state.group !== 'all') return [{name:state.group, filter:r => r.group_name === state.group}];
-  if (state.cohort === 'all') return cohorts().map(c => ({name:cohortName(c), cohort:c, filter:r => r.cohort === c}));
-  return groupsInScope().map(([g]) => ({name:g, filter:r => r.group_name === g}));
-}
-/* Events that fall in xs (calendar months) and fit the selection. */
-function eventsFor(xs){
-  const cs = state.group !== 'all' ? [ROWS.find(r => r.group_name === state.group)?.cohort] : state.cohort === 'all' ? cohorts() : [+state.cohort];
-  const xi = new Map(xs.map((x,i) => [x,i])); let n = 0;
-  return EVENTS.filter(e => (e.cohort == null || cs.includes(e.cohort)) && (xi.has(e.month) || (e.to && xi.has(e.to))))
-    .map(e => ({...e, n: ++n, i: xi.get(e.month) ?? 0, i2: e.to ? (xi.get(e.to) ?? xs.length-1) : null}));
-}
-function eventKey(box, evs){
-  box.replaceChildren(...evs.map(e => { const li = el('li'); li.append(el('b', {class: e.type === 'investment' ? 'inv' : ''}, String(e.n)), document.createTextNode(`${mLabel(e.month)}${e.to ? ' to ' + mLabel(e.to) : ''}: ${e.label}`)); return li; }));
-}
-
-/* -------------------------------------------------------------- filters */
-function buildFilters(){
-  const fc = $('fCohort'); fc.replaceChildren(el('option', {value:'all'}, 'All cohorts'), ...cohorts().map(c => el('option', {value:c}, cohortName(c))));
-  fc.value = state.cohort;
-  const fg = $('fGroup'); fg.replaceChildren(el('option', {value:'all'}, 'All groups'), ...groupsInScope().map(([g]) => el('option', {value:g}, g)));
-  fg.value = state.group;
-  const ms = allMonths();
-  for (const id of ['fFrom','fTo']) $(id).replaceChildren(...ms.map(m => el('option', {value:m}, mLabel(m))));
-  if (!state.from) { state.from = ms[0]; state.to = ms[ms.length-1]; }
-  { const [lo, hi] = monthBounds(); $('fFrom').value = lo; $('fTo').value = hi; }
-  $('fInd').replaceChildren(...IND.map(i => el('option', {value:i.k}, i.label)));
-  $('fInd').value = state.ind;
-  const on = (sel, key, val) => document.querySelectorAll(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset[key] === val));
-  on('#fRange','r',state.range); on('#fAxis','a',state.axis); on('#fLayout','l',state.layout); on('#fCmp','c',state.cmp);
-  buildSide(); buildStrip();
-  $('cols').replaceChildren(...HEALTH_ALL.map(k => { const lb = el('label'); const cb = el('input', {type:'checkbox', 'data-col':k}); cb.checked = state.cols.includes(k); lb.append(cb, document.createTextNode(indOf(k).label)); return lb; }));
-}
-
-/* Side menu: every cohort and group, one tap each (selects do this on a phone). */
-function buildSide(){
-  const btn = (text, cohort, group, cls) => { const on = String(state.cohort) === String(cohort) && state.group === group;
-    const b = el('button', {type:'button', 'data-cohort':cohort, 'data-group':group, 'aria-pressed':String(on), class:cls || ''}); b.append(document.createTextNode(text)); return b; };
-  const box = $('groupList'), out = [btn('All groups', 'all', 'all', 'c')];
-  cohorts().forEach((c, i) => { const h = btn(cohortName(c), c, 'all', 'c'); const dot = el('i'); dot.style.background = COLORS[i % 4]; h.prepend(dot); out.push(h, ...groupsOf(c).map(g => btn(g, c, g))); });
-  const focus = box.contains(document.activeElement) ? document.activeElement.dataset : null;
-  box.replaceChildren(...out);
-  if (focus) box.querySelector(`button[data-cohort="${focus.cohort}"][data-group="${focus.group}"]`)?.focus();
-  $('pageTitle').textContent = state.group !== 'all' ? `${state.group} (${cohortName(ROWS.find(r => r.group_name === state.group)?.cohort)})` : state.cohort === 'all' ? 'All groups' : cohortName(+state.cohort);
-}
-/* Month strip: a click shows that month straight away; a second click on another
-   month shows every month between the two. */
-let pickFrom = null;
-function buildStrip(){
-  const box = $('strip'), ms = allMonths(), [lo, hi] = monthBounds(), out = [];
-  const had = box.contains(document.activeElement) ? document.activeElement.dataset.m : null, left = box.scrollLeft, first = !box.childNodes.length;
-  ms.forEach((m, i) => {
-    if (i === 0 || m.slice(5) === '01') out.push(el('span', {style:`grid-column:${i+1} / span 3`}, m.slice(0,4)));
-    const isIn = m >= lo && m <= hi;
-    out.push(el('button', {type:'button', 'data-m':m, style:`grid-column:${i+1}`, 'aria-label':mLabel(m), 'aria-pressed':String(isIn), class:[isIn && 'in', m === lo && 'a', m === hi && 'z'].filter(Boolean).join(' ')}, MON[+m.slice(5)-1]));
-  });
-  box.replaceChildren(...out); box.scrollLeft = first ? box.scrollWidth : left;
-  if (had) box.querySelector(`button[data-m="${had}"]`)?.focus();
-  $('stripText').textContent = pickFrom ? `Showing ${mLabel(pickFrom)}. Click another month to show the months in between.` : `Showing ${lo === hi ? mLabel(lo) : mLabel(lo) + ' to ' + mLabel(hi)}. Click a month to see just that month.`;
-}
-
-/* ---------------------------------------------------------- since joining */
-const SINCE = ['avg_income','avg_savings','debt_burden','pct_debt'];
-const SHORT = {avg_income:'Monthly income', avg_savings:'Monthly savings', debt_burden:'Debt burden', pct_debt:'Families with debt', avg_debt:'Debt, families with debt'};
-function renderSince(){
-  const [, hi] = monthBounds();
-  const box = $('since'); box.replaceChildren();
-  seriesDefs().forEach((d, si) => {
-    const inc = sinceJoining(d.filter, indOf('avg_income'), hi);
-    if (!inc.firstMonths.length) return;
-    const card = el('div', {class:'sj'});
-    const h = el('h3'); const sw = el('i'); sw.style.background = COLORS[si % 4]; h.append(sw, document.createTextNode(d.name));
-    const months = mDiff(inc.firstMonths[0], inc.lastMonths[inc.lastMonths.length-1]) + 1;
-    card.append(h, el('div', {class:'meta'}, `Joined ${monthsText(inc.firstMonths)} · latest ${monthsText(inc.lastMonths)} · ${months} months · ${inc.families} families`));
-    const coh = ROWS.find(d.filter)?.cohort, lastM = inc.lastMonths[inc.lastMonths.length-1], paid = paidBy(coh, lastM);
-    if (paid.total) card.append(el('div', {class:'paid'}, `Received by ${mLabel(lastM)}: $${paid.total.toLocaleString('en')} per family` + (paid.investments ? `, made up of $${paid.report.toLocaleString('en')} in monthly journal payments and $${paid.investment.toLocaleString('en')} from ${paid.investments} ${paid.investments === 1 ? 'investment' : 'investments'}.` : ', all from monthly journal payments. No investment yet.')));
-    const dl = el('dl');
-    SINCE.forEach(k => {
-      const ind = indOf(k), s = sinceJoining(d.filter, ind, hi);
-      const ch = describeChange(ind, s.then, s.now, {times:true, none:'No figure at both ends'});
-      const row = el('div', {class:'m'}), tag = el('dd'); tag.append(el('span', {class:'tag ' + ch.cls}, ch.text));
-      row.append(el('dt', {}, SHORT[k] || ind.label), el('dd', {class:'v'}, fmt(s.now, ind.unit)), tag);
-      if (ch.cls !== 'n' && ind.unit === 'MWK') row.append(el('dd', {class:'was'}, `was ${fmt(s.then, ind.unit)}`));
-      dl.append(row);
-    });
-    card.append(dl); box.append(card);
-  });
-  $('sinceSub').textContent = `Each ${state.group !== 'all' ? 'group' : state.cohort === 'all' ? 'cohort' : 'group'}'s first month in CII compared with its latest month${state.range !== 'all' ? ' in the time range' : ''}. Money is in ${unitName('MWK')}.`;
-}
-
-/* ---------------------------------------------------------------- tiles */
-function renderTiles(){
-  const rows = scopeRows().filter(r => inRange(r.month));
-  const box = $('tiles'); box.replaceChildren();
-  const per = $('period'); per.replaceChildren();
-  if (!rows.length){ box.append(el('div', {class:'tile'}, 'No data for this selection.')); return; }
-  const months = [...new Set(rows.map(r => r.month))].sort();
-  const last = months[months.length-1];
-  const now = rows.filter(r => r.month === last);
-  const groupsNow = [...new Set(now.map(r => r.group_name))];
-  const prevM = mAdd(last, -1);
-  const before = rows.filter(r => r.month === prevM && groupsNow.includes(r.group_name));
-  const fams = now.reduce((s,r) => s + (r.families||0), 0);
-  const roster = now.reduce((s,r) => s + (r.roster||0), 0);
-  const inScope = groupsInScope().map(([g]) => g).filter(g => state.group === 'all' || g === state.group);
-  const missing = inScope.filter(g => !groupsNow.includes(g) && rows.some(r => r.group_name === g));
-  per.append(el('b', {}, mLabel(last)), document.createTextNode(` · ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}, ${fams} families reporting. Compared with ${mLabel(prevM)} for the same groups. Month-to-month changes are often just normal ups and downs.`));
-  if (missing.length){
-    const lastOf = g => rows.filter(r => r.group_name === g).map(r => r.month).sort().pop();
-    const byMonth = {}; missing.forEach(g => (byMonth[lastOf(g)] = byMonth[lastOf(g)] || []).push(g));
-    per.append(el('small', {}, 'Not included: ' + Object.entries(byMonth).map(([m, gs]) => `${gs.join(', ')} (latest figures ${mLabel(m)})`).join('; ') + '.'));
-  }
-  // line = plain text; ch = a change, shown as a label
-  const tile = (lab, val, line, ch, hero) => {
-    const t = el('div', {class:'tile' + (hero ? ' hero-tile' : '')});
-    t.append(el('div', {class:'lab'}, lab), el('div', {class:'val'}, val));
-    if (ch) t.append(el('span', {class:'tag ' + ch.cls}, ch.text));
-    if (line) t.append(el('div', {class:'more'}, line));
-    box.append(t);
-  };
-  const metric = (k, hero) => {
-    const i = indOf(k), b = combine(now, i), a = combine(before, i);
-    if (b == null){
-      const earlier = months.slice(0, -1).reverse().find(m => combine(rows.filter(r => r.month === m && groupsNow.includes(r.group_name)), i) != null);
-      const reportGap = now.every(r => r.source === 'reports') && last >= '2025-05' && last <= '2025-08';
-      const why = reportGap ? `Not in the May to Aug 2025 report charts.` : `Not recorded for ${mLabel(last)}.`;
-      const prev = earlier ? ` Latest: ${fmt(combine(rows.filter(r => r.month === earlier && groupsNow.includes(r.group_name)), i), i.unit)} in ${mLabel(earlier)}.` : '';
-      tile(i.label, '–', why + prev, null, hero); return;
-    }
-    const ch = describeChange(i, a, b, {flatPct:1, none:`No figure for ${mLabel(prevM)} to compare`});
-    tile(i.label, fmt(b, i.unit), ch.cls === 'n' || i.unit !== 'MWK' ? '' : `${mLabel(prevM)}: ${fmt(a, i.unit)}`, ch, hero);
-  };
-  metric('avg_income', true);
-  tile('Families reporting', String(fams), roster ? `of ${roster} on the roster` : `in ${groupsNow.length} ${groupsNow.length === 1 ? 'group' : 'groups'}`, null);
-  metric('avg_savings'); metric('debt_burden'); metric('pct_debt'); metric('income_satisfaction');
-}
-
-/* ---------------------------------------------------------------- chart */
-function seriesFor(ind, rel){
-  const rows = scopeRows().filter(r => inRange(r.month));
-  return seriesDefs().map((d, si) => {
-    const rs = rows.filter(d.filter);
-    const months = [...new Set(rs.map(r => r.month))].sort();
-    const start = rs.length ? ROWS.filter(d.filter).map(r => r.month).sort()[0] : null;
-    const pts = months.map(m => ({m, x: rel ? mDiff(start, m) + 1 : m, v: combine(rs.filter(r => r.month === m), ind)})).filter(p => p.v != null);
-    return {name:d.name, color:COLORS[si % 4], pts};
-  }).filter(s => s.pts.length);
-}
-function calXs(){ const [lo, hi] = monthBounds(); const xs = []; for (let c = lo; c <= hi; c = mAdd(c,1)) xs.push(c); return xs; }
-function renderChart(){
-  const ind = indOf(state.ind), rel = state.axis === 'rel';
-  const series = seriesFor(ind, rel);
-  $('trendSub').textContent = `${ind.label} (${unitName(ind.unit)}), ${state.group !== 'all' ? state.group : state.cohort === 'all' ? 'by cohort' : 'by group'}` +
-    (rel ? ', lined up by months since each joined CII.' : '.');
-  const wrap = $('chartWrap'); wrap.replaceChildren();
-  const lg = $('legend'); lg.replaceChildren(); $('evKey').replaceChildren();
-  if (!series.length){ wrap.append(el('p', {class:'note'}, 'No data for this indicator and selection.')); renderTable([], ind); return; }
-  let xs;
-  if (rel){ const mx = Math.max(...series.flatMap(s => s.pts.map(p => p.x))); xs = Array.from({length:mx}, (_,i) => i+1); }
-  else xs = calXs();
-  const {top, step} = scaleFor(series.flatMap(s => s.pts.map(p => p.v)), ind);
-  const evs = rel ? [] : eventsFor(xs);
-  const overlap = overlapShare(series, top);
-  const split = series.length > 1 && (state.layout === 'split' || (state.layout === 'auto' && overlap > 0.3));
-  const note = $('layoutNote');
-  note.hidden = !(split && state.layout === 'auto');
-  note.textContent = 'These lines overlap a lot, so each is drawn in its own chart on the same scale. Choose "One chart" to put them together.';
-  if (split){
-    const grid = el('div', {class:'multi'}); wrap.append(grid);
-    const panels = series.map(s => { const panel = el('div', {class:'panel'}); const h = el('h3'); const i = el('i'); i.style.background = s.color; h.append(i, document.createTextNode(s.name)); panel.append(h); grid.append(panel); return panel; });
-    const pw = Math.min(...panels.map(pn => pn.clientWidth || 360));
-    series.forEach((s, k) => drawPlot(panels[k], [s], {xs, top, step, ind, H: Math.max(180, Math.min(240, pw * 0.6)), named:false, width:pw, rel, events:evs}));
-  } else {
-    if (series.length > 1) series.forEach(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); lg.append(sp); });
-    const panel = el('div', {class:'panel'}); wrap.append(panel);
-    const W = wrap.clientWidth || 800;
-    drawPlot(panel, series, {xs, top, step, ind, H: Math.max(240, Math.min(360, W*0.45)), named: series.length > 1, rel, events:evs});
-  }
-  eventKey($('evKey'), evs);
-  renderTable(series, ind, xs);
-}
-function overlapShare(series, top){
-  let close = 0, total = 0;
-  for (let a = 0; a < series.length; a++) for (let b = a+1; b < series.length; b++){
-    const mb = new Map(series[b].pts.map(p => [p.x, p.v]));
-    series[a].pts.forEach(p => { if (!mb.has(p.x)) return; total++; if (Math.abs(p.v - mb.get(p.x)) <= top*0.02) close++; });
-  }
-  return total ? close/total : 0;
-}
-function renderTable(series, ind, xs){
-  const box = $('trendTable'); box.replaceChildren();
-  if (!series.length) return;
-  const rel = state.axis === 'rel';
-  const t = el('table'), hr = el('tr');
-  hr.append(el('th', {}, rel ? 'Month in CII' : 'Month'), ...series.map(s => el('th', {}, s.name)));
-  t.append(hr);
-  xs.slice().reverse().forEach(x => { if (!series.some(s => s.pts.some(p => p.x === x))) return;
-    const tr = el('tr'); tr.append(el('td', {}, rel ? String(x) : mLabel(x)));
-    series.forEach(s => { const p = s.pts.find(q => q.x === x); tr.append(el('td', {}, p ? fmt(p.v, ind.unit) : '–')); }); t.append(tr); });
-  box.append(t);
-}
-
-/* ------------------------------------------------- key indicators together */
-function renderFour(){
-  const grid = $('four'); grid.replaceChildren(); $('legend4').replaceChildren();
-  const xs = calXs(), evs = eventsFor(xs);
-  const all = SINCE.map(k => ({ind:indOf(k), series:seriesFor(indOf(k), false)}));
-  const names = [...new Set(all.flatMap(a => a.series.map(s => s.name)))];
-  if (names.length > 1) all[0].series.forEach(s => { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); $('legend4').append(sp); });
-  const panels = all.map(a => { const p = el('div', {class:'panel'}); p.append(el('h3', {}, `${a.ind.label}`)); grid.append(p); return p; });
-  const pw = Math.min(...panels.map(pn => pn.clientWidth || 360));
-  all.forEach((a, k) => {
-    if (!a.series.length){ panels[k].append(el('p', {class:'note'}, 'No data for this selection.')); return; }
-    const {top, step} = scaleFor(a.series.flatMap(s => s.pts.map(p => p.v)), a.ind);
-    drawPlot(panels[k], a.series, {xs, top, step, ind:a.ind, H: Math.max(170, Math.min(220, pw*0.55)), named:false, width:pw, events:evs});
-  });
-  eventKey($('evKey4'), evs);
-}
-
-/* --------------------------------------------------------------- health */
-function renderHealth(){
-  const [, hi] = monthBounds();
-  const join = state.cmp === 'join', gap = +state.cmp;
-  const gs = state.group !== 'all' ? [[state.group]] : groupsInScope();
-  const cols = HEALTH_ALL.filter(k => state.cols.includes(k));
-  const rowsOut = [];
-  gs.forEach(([g]) => {
-    const rs = ROWS.filter(r => r.group_name === g && r.month <= hi);
-    if (!rs.length) return;
-    const last = rs[rs.length-1].month, prevM = join ? rs[0].month : mAdd(last, -gap);
-    const cells = cols.map(k => {
-      const ind = indOf(k);
-      const now = combine(rs.filter(r => r.month === last), ind), before = combine(rs.filter(r => r.month === prevM), ind);
-      if (now == null){
-        // not in this month: show the group's latest figure with its month, without comparing it
-        const ms = [...new Set(rs.map(r => r.month))].reverse(), m0 = ms.find(m => combine(rs.filter(r => r.month === m), ind) != null);
-        if (!m0) return {ind, v:'–', cls:'n', text:"Not in this group's reports", title:`No ${ind.label.toLowerCase()} figure in this group's reports so far`};
-        return {ind, v:`${fmt(combine(rs.filter(r => r.month === m0), ind), ind.unit)} (${mLabel(m0)})`, cls:"n", text:"Not in later reports", title:`Not recorded for ${mLabel(last)}${last >= '2025-05' && last <= '2025-08' ? ' (left out of the May to Aug 2025 report charts)' : ''}. Not compared.`};
-      }
-      const ch = describeChange(ind, before, now, {none:'No comparison'});
-      return {ind, v: fmt(now, ind.unit), cls: ch.cls, text: ch.text.replace(': ', ', ').replace('= About the same', '= Same'), title: before != null ? `${mLabel(prevM)}: ${fmt(before, ind.unit)}` : `No figure for ${mLabel(prevM)}`};
-    });
-    rowsOut.push({g, last, prevM, cells});
-  });
-  const box = $('health');
-  if (phone()){
-    const wrap = el('div', {class:'gcards'});
-    rowsOut.forEach(r => { const c = el('div', {class:'gcard'}); const h = el('h3', {}, r.g + ' '); h.append(el('small', {}, mLabel(r.last))); c.append(h);
-      const dl = el('dl'); r.cells.forEach(x => { const dd = el('dd'); dd.append(el('b', {}, x.v), el('span', {class:'tag ' + x.cls}, x.text)); dl.append(el('dt', {}, x.ind.label), dd); });
-      c.append(dl); wrap.append(c); });
-    box.replaceChildren(wrap);
-  } else {
-    const t = el('table'), hr = el('tr');
-    hr.append(el('th', {}, 'Group'), el('th', {}, 'Latest month'), ...cols.map(k => el('th', {}, indOf(k).label)));
-    t.append(hr);
-    rowsOut.forEach(r => { const tr = el('tr'); tr.append(el('td', {}, r.g), el('td', {}, mLabel(r.last)));
-      r.cells.forEach(x => { const td = el('td'); const sp = el('span', {class:'st'}); if (x.title) sp.title = x.title;
-        sp.append(el('span', {class:'v'}, x.v), el('span', {class:'tag ' + x.cls}, x.text)); td.append(sp); tr.append(td); });
-      t.append(tr); });
-    box.replaceChildren(t);
-  }
-  $('healthSub').textContent = `Each group's latest month${state.range !== 'all' ? ' in the time range' : ''}, compared with ${join ? 'its first month in CII' : gap === 1 ? 'the month before' : gap === 3 ? 'three months before' : 'the same month a year before'}. ${phone() ? '' : 'Hover a cell to see the earlier figure. '}You can choose the columns below.`;
-}
-
-/* ------------------------------------------------------------------ CSV */
-function downloadCsv(){
-  const [lo, hi] = monthBounds();
-  const rs = scopeRows().filter(r => r.month >= lo && r.month <= hi);
-  const money = IND.filter(i => i.unit === 'MWK').map(i => i.k);
-  const fields = ['cohort','group_name','month','source','families','families_saving','families_with_debt', ...IND.filter(i => i.kind !== 'share' && i.kind !== 'rate').map(i => i.k), 'ppl_informal_bus', 'ppl_formal_bus'];
-  const head = [...fields, 'cpi_dec2021_100', 'mwk_per_usd', ...money.map(k => k + `_in_${MONEY.base}_prices`)];
-  const esc = v => v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-  const lines = [head.join(',')];
-  const base = priceFor(MONEY.base);
-  rs.forEach(r => { const p = priceFor(r.month) || {};
-    lines.push([...fields.map(f => r[f]), PRICES[r.month]?.cpi, PRICES[r.month]?.mwk_per_usd, ...money.map(k => r[k] == null || !base || !p.cpi ? '' : Math.round(r[k]*base.cpi/p.cpi))].map(esc).join(',')); });
-  const a = el('a', {href: URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/csv'})), download:`cii-malawi-${lo}-to-${hi}.csv`});
-  document.body.append(a); a.click(); a.remove();
-}
-
-/* ---------------------------------------------------------------- page */
-function renderAll(){
-  buildFilters(); renderSince(); renderTiles(); renderChart(); renderFour(); renderHealth();
-  const live = ROWS.filter(r => r.source === 'journals');
-  const b = $('banner');
-  const lastReport = ROWS.filter(r => r.source === 'reports').map(r => r.month).sort().pop();
-  b.hidden = false;
-  b.textContent = liveError ? `Showing the 2023-2025 report figures only. New journals could not be loaded (${liveError}).`
-    : live.length ? `Figures to ${lastReport ? mLabel(lastReport) : ''} come from the group reports; later months come from the monthly journals. "Since joining" adds a new month once at least three quarters of families have reported.`
-    : `Showing figures from the 2023-2025 group reports (to ${mLabel(lastReport)}). New monthly journals will appear here as they come in.`;
-  const noPrice = monthsWithoutPrices();
-  $('sources').textContent = 'Sources: CII Family Journal Reports, June 2023 to August 2025 (May to August 2025 read from report charts, so some indicators are missing and the number of families for May, July and August is taken from June; November 2023 repeats October 2023 in the original records), and monthly family journals from the CII reporting form. ' +
-    `Money adjusted for prices uses Malawi's national consumer price index (National Statistical Office), so every amount is shown in ${mLabel(MONEY.base)} prices. A few months of the index are worked out from year-on-year inflation or estimated between known months; see data/prices.json. US dollars use the official rate of each month (the kwacha was devalued 44% in Nov 2023). ` +
-    (noPrice.length ? `No price index loaded yet for ${monthsText(noPrice)}, so those months use the latest index. ` : '') +
-    "Debt burden is everything families owe (families with no debt count as owing nothing) divided by everything they earn in a month; group months with no debt amount (Namahiya, Jun to Aug 2025, whose report reused another group's chart) are left out. Families owing more than a month's income is counted from the individual journals, so the old records give it only from June 2023 to April 2025. " +
-    'Income by source is the average for families that have that kind of income, not all families. Group figures only; in new journals, any average that would cover fewer than 5 families is left out.';
-}
-document.addEventListener('change', e => {
-  const id = e.target.id;
-  if (e.target.dataset.col){ const k = e.target.dataset.col; state.cols = e.target.checked ? [...state.cols, k] : state.cols.filter(c => c !== k); renderHealth(); return; }
-  if (id === 'fCohort'){ state.cohort = e.target.value; state.group = 'all'; }
-  else if (id === 'fGroup') state.group = e.target.value;
-  else if (id === 'fFrom'){ [state.from, state.to] = [e.target.value, monthBounds()[1]]; state.range = 'custom'; }
-  else if (id === 'fTo'){ [state.from, state.to] = [monthBounds()[0], e.target.value]; state.range = 'custom'; }
-  else if (id === 'fInd') state.ind = e.target.value;
-  else return;
-  renderAll();
-});
-document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cohort){ state.cohort = b.dataset.cohort; state.group = b.dataset.group; pickFrom = null; renderAll(); }
-  else if (b.dataset.m){
-    const m = b.dataset.m;
-    if (pickFrom && pickFrom !== m){ [state.from, state.to] = [pickFrom, m].sort(); pickFrom = null; }
-    else { state.from = state.to = m; pickFrom = m; }
-    state.range = 'custom'; renderAll();
-  }
-  else if (b.dataset.r){ state.range = b.dataset.r; pickFrom = null; renderAll(); }
-  else if (b.dataset.a){ state.axis = b.dataset.a; renderAll(); }
-  else if (b.dataset.l){ state.layout = b.dataset.l; renderAll(); }
-  else if (b.dataset.c){ state.cmp = b.dataset.c; renderAll(); }
-  else if (b.id === 'csv') downloadCsv();
-  else if (b.id === 'toggleTable'){ state.table = !state.table; $('trendTable').hidden = !state.table; b.textContent = state.table ? 'Hide the table' : 'Show the numbers as a table'; }
-});
-let rt, wasPhone = phone(); window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderChart(); renderFour(); if (phone() !== wasPhone){ wasPhone = phone(); renderHealth(); } }, 150); });
-load().then(() => { moneyBar($('money'), () => renderAll()); renderAll(); });
-</script>
+<script src="cii-core.js?v=4"></script>
+<script src="pages.js?v=1"></script>
 </body>
 </html>

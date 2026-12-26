@@ -1,0 +1,515 @@
+{
+ "about": "Counts from the family journals, Jun 2023 to Apr 2025, for the four dashboard pages. Totals for whole cohorts of 50 families, never single families or groups. Money is in thousand kwacha in Aug 2025 prices. 'Start' is a cohort's first three months in CII; 'latest' is Feb to Apr 2025 (health, housing, school and grades: Mar 2025). First journal per family and month. Written answers were sorted by keywords.",
+ "money_month": "2025-08",
+ "pooled": {
+  "savings_rate": [
+   23,
+   34
+  ],
+  "income_more": 53,
+  "income_same": 16,
+  "income_less": 31,
+  "over_month": [
+   18,
+   24
+  ],
+  "enough": [
+   8,
+   15
+  ]
+ },
+ "nothing_saved": {
+  "1": [
+   42,
+   5
+  ],
+  "2": [
+   12,
+   5
+  ]
+ },
+ "where_saved": {
+  "1": [
+   [
+    "Savings group",
+    39,
+    69
+   ],
+   [
+    "At home",
+    70,
+    54
+   ]
+  ],
+  "2": [
+   [
+    "Savings group",
+    28,
+    41
+   ],
+   [
+    "At home",
+    81,
+    73
+   ]
+  ]
+ },
+ "payout_use": [
+  [
+   "Food",
+   43
+  ],
+  [
+   "A business",
+   17
+  ],
+  [
+   "Farming",
+   13
+  ],
+  [
+   "School costs",
+   10
+  ],
+  [
+   "Their house",
+   10
+  ]
+ ],
+ "income_change": {
+  "1": [
+   32,
+   6,
+   12
+  ],
+  "2": [
+   21,
+   10,
+   19
+  ]
+ },
+ "income_thirds": {
+  "1": [
+   [
+    "Lowest third",
+    11,
+    16
+   ],
+   [
+    "Middle third",
+    26,
+    40
+   ],
+   [
+    "Highest third",
+    54,
+    100
+   ]
+  ],
+  "2": [
+   [
+    "Lowest third",
+    37,
+    24
+   ],
+   [
+    "Middle third",
+    54,
+    57
+   ],
+   [
+    "Highest third",
+    93,
+    125
+   ]
+  ]
+ },
+ "business_income": {
+  "1": [
+   [
+    "No business",
+    28
+   ],
+   [
+    "One business",
+    33
+   ],
+   [
+    "Two or more",
+    89
+   ]
+  ],
+  "2": [
+   [
+    "No business",
+    38
+   ],
+   [
+    "One business",
+    65
+   ]
+  ]
+ },
+ "business_types": [
+  [
+   "Vegetables and tomatoes",
+   30
+  ],
+  [
+   "Fish",
+   19
+  ],
+  [
+   "Cooked food and snacks",
+   12
+  ],
+  [
+   "Shop or household goods",
+   12
+  ],
+  [
+   "Maize, potatoes and beans",
+   9
+  ],
+  [
+   "Trades and transport",
+   8
+  ],
+  [
+   "Animals and meat",
+   4
+  ],
+  [
+   "Charcoal and firewood",
+   4
+  ]
+ ],
+ "debt_size": {
+  "1": [
+   [
+    10,
+    21,
+    8,
+    5,
+    6
+   ],
+   [
+    2,
+    17,
+    15,
+    10,
+    6
+   ]
+  ],
+  "2": [
+   [
+    2,
+    31,
+    10,
+    5,
+    2
+   ],
+   [
+    9,
+    14,
+    19,
+    5,
+    3
+   ]
+  ]
+ },
+ "who_owed": {
+  "1": [
+   [
+    "Savings group",
+    28,
+    58
+   ],
+   [
+    "Family or friends",
+    59,
+    43
+   ]
+  ],
+  "2": [
+   [
+    "Savings group",
+    27,
+    53
+   ],
+   [
+    "Family or friends",
+    62,
+    53
+   ]
+  ]
+ },
+ "income_enough": {
+  "1": [
+   [
+    "2023-06",
+    0
+   ],
+   [
+    "2023-07",
+    8
+   ],
+   [
+    "2023-08",
+    10
+   ],
+   [
+    "2023-09",
+    36
+   ],
+   [
+    "2023-10",
+    20
+   ],
+   [
+    "2023-11",
+    21
+   ],
+   [
+    "2023-12",
+    14
+   ],
+   [
+    "2024-01",
+    41
+   ],
+   [
+    "2024-02",
+    50
+   ],
+   [
+    "2024-03",
+    61
+   ],
+   [
+    "2024-04",
+    62
+   ],
+   [
+    "2024-05",
+    54
+   ],
+   [
+    "2024-06",
+    60
+   ],
+   [
+    "2024-07",
+    54
+   ],
+   [
+    "2024-08",
+    34
+   ],
+   [
+    "2024-09",
+    24
+   ],
+   [
+    "2024-10",
+    14
+   ],
+   [
+    "2024-11",
+    6
+   ],
+   [
+    "2024-12",
+    14
+   ],
+   [
+    "2025-01",
+    12
+   ],
+   [
+    "2025-02",
+    14
+   ],
+   [
+    "2025-03",
+    16
+   ],
+   [
+    "2025-04",
+    12
+   ]
+  ],
+  "2": [
+   [
+    "2024-06",
+    0
+   ],
+   [
+    "2024-07",
+    22
+   ],
+   [
+    "2024-08",
+    8
+   ],
+   [
+    "2024-09",
+    24
+   ],
+   [
+    "2024-10",
+    12
+   ],
+   [
+    "2024-11",
+    23
+   ],
+   [
+    "2024-12",
+    4
+   ],
+   [
+    "2025-01",
+    15
+   ],
+   [
+    "2025-02",
+    16
+   ],
+   [
+    "2025-03",
+    22
+   ],
+   [
+    "2025-04",
+    12
+   ]
+  ]
+ },
+ "scores": {
+  "1": [
+   [
+    "Family time",
+    5.4,
+    8.5
+   ],
+   [
+    "Health",
+    5.4,
+    7.6
+   ],
+   [
+    "Children's grades",
+    4.7,
+    6.9
+   ],
+   [
+    "Housing",
+    3.2,
+    5.8
+   ],
+   [
+    "School",
+    4.4,
+    5.8
+   ],
+   [
+    "Income",
+    3.1,
+    4.7
+   ]
+  ],
+  "2": [
+   [
+    "Family time",
+    5.8,
+    8.2
+   ],
+   [
+    "Health",
+    6.2,
+    7.8
+   ],
+   [
+    "Children's grades",
+    6.0,
+    6.5
+   ],
+   [
+    "Housing",
+    4.7,
+    6.2
+   ],
+   [
+    "School",
+    5.5,
+    5.9
+   ],
+   [
+    "Income",
+    4.3,
+    4.8
+   ]
+  ]
+ },
+ "goals": [
+  [
+   "A better house",
+   67
+  ],
+  [
+   "Land and farming",
+   22
+  ],
+  [
+   "Bicycle or motorbike",
+   15
+  ],
+  [
+   "Animals",
+   12
+  ],
+  [
+   "Enough food",
+   6
+  ],
+  [
+   "A business",
+   5
+  ]
+ ],
+ "first_investment": [
+  [
+   "Food",
+   82
+  ],
+  [
+   "Fertilizer, seed or farming",
+   78
+  ],
+  [
+   "Animals",
+   36
+  ],
+  [
+   "School costs",
+   34
+  ],
+  [
+   "Their house",
+   19
+  ],
+  [
+   "Household goods",
+   18
+  ],
+  [
+   "A business",
+   9
+  ],
+  [
+   "Repaying debt",
+   8
+  ]
+ ]
+}
