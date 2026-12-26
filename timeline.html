@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CII Malawi: timeline</title>
+<meta name="claude:search" content="An animated timeline of family savings, income and debt, month by month. Press play or drag the slider to watch the lines grow, with averages, a line for each family or group, and a box of key events and price changes.">
+<meta name="theme-color" content="#06402b">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="cii.css?v=4">
+<link rel="stylesheet" href="pages.css?v=1">
+<link rel="stylesheet" href="timeline.css?v=1">
+</head>
+<body class="viz-root">
+<div class="band"><div class="in">
+<div class="top"><div class="brand">CII Malawi</div><a href="dashboard.html">All the pages</a></div>
+<h1>Month by month</h1><p class="lede">Press play to watch savings, income and debt change, and see what was happening at the time.</p>
+</div></div>
+<main class="in">
+<section class="card tl">
+ <div class="pick" id="pick"></div>
+ <div class="playrow">
+  <button class="btn" id="play" type="button">Play</button>
+  <output id="month" for="slide"></output>
+  <input type="range" id="slide" min="0" step="1" aria-label="Month">
+ </div>
+ <div class="stage">
+  <div class="plot">
+   <h2 id="title"></h2><p class="sub" id="sub"></p>
+   <div class="key" id="key"></div>
+   <div class="cap" id="cap" aria-hidden="true"></div>
+   <svg id="chart" role="img" aria-label="Lines by month. The figures for the chosen month are in the box beside the chart."></svg>
+   <div class="follow"><label for="one" id="oneLab"></label><select id="one"></select><span id="oneVal"></span></div>
+  </div>
+  <aside class="box">
+   <div id="now"></div>
+   <h3>What was happening</h3><div id="events"></div>
+   <h3>Prices</h3><p id="prices"></p>
+  </aside>
+ </div>
+ <p class="note" id="note"></p>
+</section>
+<section class="card"><h2>Key events</h2><p class="sub">Pick one to jump to that month.</p><div class="evlist" id="evlist"></div></section>
+<footer id="foot"></footer>
+</main>
+<script src="cii-core.js?v=4"></script>
+<script src="timeline.js?v=1"></script>
+</body>
+</html>

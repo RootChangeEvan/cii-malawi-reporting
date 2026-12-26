@@ -43,6 +43,10 @@ Still to do:
 - `cii-core.js` and `cii.css` are shared by these pages and Explore the Evidence. When either changes, raise the `?v=` number where the pages load it, so nobody gets a new page with an old stylesheet.
 - Look: dark green `#06402b` and yellow `#ffc93c`, rounded cards, Figtree (kept in `fonts/`, open licence, so no outside font service is used). The form uses the phone's own font to stay light. Its styles are inside `index.html`.
 
+### Timeline (`timeline.html`, not linked yet)
+- Plays savings, income and debt month by month, with averages by joining year, a line for each group, and a box of events and price changes. `timeline.js` and `timeline.css` hold the code.
+- It can also draw a line for each family, but only if `data/families.json` is present. That file holds family-level figures. This repository and its site are public, so the file is in `.gitignore` and must never be added.
+
 ### Prices and events (update these by hand)
 - `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
 - `data/payments.json`: what each family is paid, by cohort and month (US dollars): the monthly journal payment and the $125 investments. From the "2025-2028 Payments" sheet; group-level only.
