@@ -10,7 +10,7 @@ const MEASURES = {
   debt: {name:'Debt', title:'Money owed each month', sub:'Everything each family owed that month; families without debt count as zero',
     get:r => !r.families_with_debt ? (r.families_with_debt === 0 ? 0 : null) : r.avg_debt == null ? null : r.avg_debt * r.families_with_debt / r.families},
 };
-const STEP = 750, EVENT_STEP = 2400;   // milliseconds a month stays up; longer when something happened
+const STEP = 900, EVENT_STEP = 2800, FADE = 450;   // milliseconds a month stays up; longer when something happened
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, playing:false};
 let FAM = null, MONTHS = [], EV = [], ROW = [], G = null;   // G: what is on the chart now
@@ -19,6 +19,15 @@ const colour = c => `var(--c${(c - 1) % 4 + 1})`;
 const mk = v => 'MK ' + (Math.round(v / 100) * 100).toLocaleString('en');
 const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
 const inView = c => S.who === 'all' || +S.who === c;
+
+/* Replace what is in 'box' with a cross-fade. Does nothing if 'key' is unchanged. */
+function swap(box, key, ...nodes){
+  if (box.dataset.key === key) return;
+  const first = box.dataset.key == null; box.dataset.key = key; box.classList.add('fade');
+  [...box.children].forEach(o => { if (o.classList.contains('out-old')) return o.remove(); o.classList.add('out-old'); o.setAttribute('aria-hidden', 'true'); setTimeout(() => o.remove(), FADE); });
+  const s = el('span', first ? {} : {class:'in-new'}); s.append(...(nodes.length ? nodes : [key])); box.append(s);
+  if (!first){ s.getBoundingClientRect(); s.classList.remove('in-new'); }
+}
 
 /* ------------------------------------------------------------- lines */
 function lines(){
@@ -82,8 +91,8 @@ function frame(){
   const fam = S.view === 'families';
   G.items.forEach(s => { if (!s.on) return; put(s, s.head); s.path.setAttribute('opacity', one ? .1 : fam ? .24 : .5); s.head.setAttribute('opacity', one ? .2 : fam ? .55 : .8); });
   G.avg.forEach(s => { if (s.on) put(s, s.head); });
-  G.pickPath.style.display = G.pickHead.style.display = 'none';
-  if (one && one.on){ G.pickPath.style.display = ''; G.pickPath.setAttribute('d', G.path(one.pts)); put(one, G.pickHead); }
+  const shown = one && one.on ? 1 : 0; G.pickPath.setAttribute('opacity', shown); G.pickHead.setAttribute('opacity', shown);
+  if (shown){ if (G.pickOf !== picked){ G.pickOf = picked; G.pickPath.setAttribute('d', G.path(one.pts)); } put(one, G.pickHead); }
   const i = Math.floor(t + 1e-6);
   EV.forEach(e => { if (!e.dot) return; const seen = e.i <= t; e.dot.setAttribute('opacity', seen ? 1 : .25); e.line.setAttribute('opacity', seen ? 1 : .3); e.dot.setAttribute('r', e.i === i ? 8 : 5); });
   if (G.shown !== i || G.shownOne !== picked){ G.shown = i; G.shownOne = picked; box(i, one); }
@@ -95,6 +104,9 @@ function words(){
   $('title').textContent = M.title;
   $('sub').textContent = `${M.sub}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
   $('key').replaceChildren(...cs.map(s => { const e = el('span'); e.append(el('i', {class:'l', style:`background:${colour(s.c)}`}), document.createTextNode(s.name)); return e; }), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
+  // one row for each year of joining; box() fades the amounts in and out
+  $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); a.append(el('i', {style:`background:${colour(s.c)}`}), document.createTextNode(s.name));
+    s.amount = el('b'); s.under = el('small'); d.append(a, s.amount, s.under); return d; }));
   $('oneLab').textContent = fam ? 'Follow one family' : 'Follow one group';
   $('one').replaceChildren(el('option', {value:''}, 'None'), ...G.items.filter(s => s.on).map(s => el('option', {value:s.i}, s.name))); $('one').value = S.one ?? '';
   const n = [];
@@ -108,19 +120,20 @@ function words(){
 function box(i, one){
   const m = MONTHS[i]; $('month').textContent = mLabel(m); $('slide').value = i; $('slide').setAttribute('aria-valuetext', mLabel(m));
   const fam = S.view === 'families';
-  $('now').replaceChildren(...G.avg.filter(s => s.on).map(s => { const d = el('div', {class:'f'}), a = el('span'), v = valueAt(s.pts, i); a.append(el('i', {style:`background:${colour(s.c)}`}), document.createTextNode(s.name)); d.append(a, el('b', {}, v == null ? '–' : mk(v)));
+  G.avg.filter(s => s.on).forEach(s => { const v = valueAt(s.pts, i); swap(s.amount, v == null ? '–' : mk(v));
     const rest = G.items.filter(x => x.c === s.c).map(x => valueAt(x.pts, i)).filter(x => x != null);
-    d.append(el('small', {}, i < s.pts[0]?.[0] ? 'Not in CII yet' : v == null ? 'No figures this month' : fam && rest.length ? `Average. Middle family: ${mk(median(rest))}` : 'Average per family')); return d; }));
+    swap(s.under, i < s.pts[0]?.[0] ? 'Not in CII yet' : v == null ? 'No figures this month' : fam && rest.length ? `Average. Middle family: ${mk(median(rest))}` : 'Average per family'); });
   const here = EV.filter(e => i >= e.i && i <= (e.i2 ?? e.i) && (e.cohort == null || inView(e.cohort))), last = EV.filter(e => e.i < i && e.type !== 'data' && (e.cohort == null || inView(e.cohort))).pop();
   const card = (e, cls, extra) => { const d = el('div', {class:'ev ' + cls}, e.label); if (extra) d.append(el('small', {}, extra)); return d; };
   const main = here.filter(e => e.type !== 'data').map(e => card(e, 'on'));
   if (!main.length) main.push(el('div', {class:'ev quiet'}, last ? `Nothing recorded this month. Last: ${last.label}, ${mLabel(last.m)}.` : 'Nothing recorded this month.'));
-  $('events').replaceChildren(...main, ...here.filter(e => e.type === 'data').map(e => card(e, '', 'About the figures')));
+  main.push(...here.filter(e => e.type === 'data').map(e => card(e, '', 'About the figures')));
+  swap($('events'), main.map(x => x.textContent).join('|'), ...main);
   // on a phone the box sits below the chart, so the event is also shown just above it
-  const live = here.filter(e => e.type !== 'data'); $('cap').className = 'cap' + (live.length ? ' on' : ''); $('cap').textContent = `${mLabel(m)}: ${live.length ? live.map(e => e.label).join('; ') : 'no key event'}`;
+  const live = here.filter(e => e.type !== 'data'); $('cap').className = 'cap' + (live.length ? ' on' : ''); swap($('cap'), live.length ? live.map(e => e.label).join('; ') : 'No key event this month');
   const p = PRICES[m]?.cpi, q = i ? PRICES[MONTHS[i-1]]?.cpi : null, f = PRICES[MONTHS[0]]?.cpi, pc = (a, b) => { const x = 100 * (a / b - 1); return `${x < 0 ? 'Down' : 'Up'} about ${Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0)}%`; };
-  $('prices').textContent = !p ? 'No price figure for this month yet.' : !q ? `The starting point: later months are compared with ${mLabel(MONTHS[0])}.` : `${pc(p, q)} this month. ${pc(p, f)} since ${mLabel(MONTHS[0])}.`;
-  const v = one && valueAt(one.pts, i); $('oneVal').textContent = !one ? 'Or tap a line on the chart.' : `${S.hover != null && S.hover !== S.one ? one.name + ': ' : ''}${v == null ? 'no figure this month' : mk(v)}`;
+  swap($('prices'), !p ? 'No price figure for this month yet.' : !q ? `The starting point: later months are compared with ${mLabel(MONTHS[0])}.` : `${pc(p, q)} this month. ${pc(p, f)} since ${mLabel(MONTHS[0])}.`);
+  const v = one && valueAt(one.pts, i); swap($('oneVal'), !one ? 'Or tap a line on the chart.' : `${S.hover != null && S.hover !== S.one ? one.name + ': ' : ''}${v == null ? 'no figure this month' : mk(v)}`);
   [...$('evlist').children].forEach(b => +b.dataset.i === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
 }
 
