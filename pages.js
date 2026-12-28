@@ -84,11 +84,11 @@ function groupChanges(get){
 }
 const fromFile = o => Object.entries(o).map(([c, rows]) => ({c:+c, rows}));
 const toBase = v => v * priceFor(MONEY.base).cpi / priceFor(F.money_month).cpi;
-function dumbbell(box, sets, unit){
+function dumbbell(box, sets, unit, latest = 'Latest'){
   const f = v => (unit === '' ? v.toFixed(1) : String(Math.round(v))) + unit;
   const max = unit === '' ? 10 : Math.max(...sets.flatMap(s => s.rows.flatMap(r => [r[1], r[2]]))) * 1.04, p = v => (100 * v / max).toFixed(1);
   const key = el('div', {class:'key', style:'margin:0'});
-  [['h', 'First three months'], ['o', 'Latest']].forEach(([k, t]) => { const s = el('span'); s.append(el('i', {class:k}), document.createTextNode(t)); key.append(s); });
+  [['h', 'First three months'], ['o', latest]].forEach(([k, t]) => { const s = el('span'); s.append(el('i', {class:k}), document.createTextNode(t)); key.append(s); });
   const all = el('div', {class:'sets'});
   sets.forEach(s => { const set = el('div', {class:'set'}); if (s.c) set.append(el('h3', {}, roundName(s.c)));
     s.rows.forEach(([name, a, b]) => { const r = el('div', {class:'r'}), t = el('span', {class:'t'}), v = el('span', {class:'v'}, f(a) + ' to ');
@@ -107,7 +107,7 @@ function buildCards(){
   const money = rows => rows.map(([n, ...v]) => [n, ...v.map(toBase)]);
   const sav = groupChanges(rs => val(rs, 'avg_savings') / 1000), inc = groupChanges(rs => val(rs, 'avg_income') / 1000), bur = groupChanges(rs => val(rs, 'debt_burden'));
   const db = {
-    zero: [[{rows: Object.entries(F.nothing_saved).map(([c, v]) => [roundName(c), ...v])}], '%'],
+    zero: [[{rows: Object.entries(F.nothing_saved).map(([c, v]) => [roundName(c), ...v])}], '%', 'Feb to Apr 2025'],
     where: [fromFile(F.where_saved), '%'], lender: [fromFile(F.who_owed), '%'], scores: [fromFile(F.scores), ''],
     spread: [fromFile(F.income_thirds).map(s => ({c:s.c, rows:money(s.rows)})), 'K'], gsav: [sav, 'K'], ginc: [inc, 'K'], gbur: [bur, '%'],
   };
