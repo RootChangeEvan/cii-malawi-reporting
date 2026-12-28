@@ -112,6 +112,9 @@ function buildCards(){
     spread: [fromFile(F.income_thirds).map(s => ({c:s.c, rows:money(s.rows)})), 'K'], gsav: [sav, 'K'], ginc: [inc, 'K'], gbur: [bur, '%'],
   };
   qa('[data-db]').forEach(e => dumbbell(e, ...db[e.dataset.db]));
+  // name the newer groups the by-group cards leave out, until they have enough months
+  const early = cohorts().filter(c => !sav.some(s => s.c === c)).map(c => roundName(c).replace('Joined ', ''));
+  if (early.length) ['gsav', 'ginc', 'gbur'].forEach(k => q1(`[data-db=${k}]`).after(el('p', {class:'note'}, `${early.join(' and ')} groups: too few months to compare.`)));
   const bars = { payout:[[{rows:F.payout_use}], '%'], types:[[{rows:F.business_types}], '%'], goals:[[{rows:F.goals}], '%'], inv:[[{rows:F.first_investment}], '%'],
     biz:[fromFile(F.business_income).map(s => ({c:s.c, rows:money(s.rows)})), 'K'] };
   qa('[data-bars]').forEach(e => barList(e, ...bars[e.dataset.bars]));
