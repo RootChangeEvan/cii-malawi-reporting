@@ -211,7 +211,7 @@ function drawPlot(panel, series, o){
   panel.append(svg, tip);
   const endText = s => (o.named ? s.name + ' · ' : '') + compact(s.pts[s.pts.length-1].v, ind.unit);
   const longest = Math.max(...series.map(s => endText(s).length));
-  const m = {l:48, r: Math.min(W*0.3, 16 + longest*7.4), t:22, b:30};
+  const m = {l:48, r: Math.min(W*0.3 + 14, 30 + longest*7.4), t:22, b:30};
   // where there is room, a marker says what it is instead of showing a number (see evKey)
   const wordy = W >= 560 && (o.events || []).length > 0 && o.events.every(e => e.text);
   const xi = new Map(xs.map((x,i) => [x,i]));
@@ -247,13 +247,15 @@ function drawPlot(panel, series, o){
       if (lone) svg.append(svgEl('circle', {cx:X(i), cy:Y(p.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2})); });
     const lp = s.pts[s.pts.length-1]; const li = xi.get(lp.x);
     svg.append(svgEl('circle', {cx:X(li), cy:Y(lp.v), r:4, fill:s.color, stroke:'var(--surface-1)', 'stroke-width':2}));
-    labels.push({y:Y(lp.v), x:X(li), text:endText(s)});
+    labels.push({y:Y(lp.v), color:s.color, text:endText(s)});
   });
+  // end labels share one column right of the plot, each with its line's colour, so none sits on a line that runs longer
   labels.sort((a,b) => a.y - b.y);
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 16) labels[i].y = labels[i-1].y + 16;
   const over = labels.length ? labels[labels.length-1].y - (H - m.b - 4) : 0;
   if (over > 0) labels.forEach(l => l.y -= over);
-  labels.forEach(l => { l.y = Math.max(m.t - 6, l.y); const t = svgEl('text', {x:l.x + 10, y:l.y + 4, class:'endlab'}); t.textContent = l.text; svg.append(t); });
+  labels.forEach(l => { l.y = Math.max(m.t - 6, l.y); const x = W - m.r + 10, t = svgEl('text', {x:x + 14, y:l.y + 4, class:'endlab'}); t.textContent = l.text;
+    svg.append(svgEl('line', {x1:x, x2:x + 9, y1:l.y, y2:l.y, stroke:l.color, 'stroke-width':4, 'stroke-linecap':'round'}), t); });
   // crosshair + tooltip
   const cross = svgEl('line', {y1:m.t, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, visibility:'hidden'}); svg.append(cross);
   const hit = svgEl('rect', {x:m.l, y:0, width:W-m.l-m.r, height:H-m.b, fill:'transparent', tabindex:0}); svg.append(hit);
