@@ -24,6 +24,10 @@ const colour = c => `var(--c${(c - 1) % 4 + 1})`;
 const mk = v => 'MK ' + (Math.round(v / 100) * 100).toLocaleString('en');
 const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
 const inView = c => S.who === 'all' || +S.who === c;
+/* First and last month to show: from when the chosen families joined to their latest figures. */
+function range(){ const at = ROW.filter(r => inView(r.cohort)).map(r => MONTHS.indexOf(r.month)); return [Math.min(...at), Math.max(...at)]; }
+/* Events for the chosen families, in the months shown. */
+const mine = e => e.i >= G.lo && e.i <= G.n && (e.cohort == null || inView(e.cohort));
 
 /* Replace what is in 'box' with a cross-fade. Does nothing if 'key' is unchanged. */
 function swap(box, key, ...nodes){
@@ -57,17 +61,18 @@ function valueAt(pts, t){
 /* ------------------------------------------------------------- chart */
 function build(){
   const svg = $('chart'), W = svg.clientWidth; if (!W) return;
-  const small = W < 560, H = small ? 330 : 430, L = 46, R = small ? 12 : 16, T = 34, B = 28, n = MONTHS.length - 1;
-  const D = lines(), all = [...D.items, ...D.avg].flatMap(s => s.pts.map(p => p[1])).sort((a, b) => a - b);
+  const small = W < 560, H = small ? 330 : 430, L = 46, R = small ? 12 : 16, T = 34, B = 28, [lo, n] = range();
+  const D = lines(), all = [...D.items, ...D.avg].filter(s => inView(s.c)).flatMap(s => s.pts.map(p => p[1])).sort((a, b) => a - b);
   // a few very large amounts would flatten everything else, so the scale stops where 98 of 100 fit
   const high = S.view === 'families' ? all[Math.floor(all.length * .98)] : all[all.length-1];
   const step = niceStep(high / 4), top = Math.ceil(high / step) * step;
-  const X = i => L + i * (W - L - R) / n, Y = v => T + (H - T - B) * (1 - Math.min(v, top) / top);
+  const X = i => L + (i - lo) * (W - L - R) / Math.max(1, n - lo), Y = v => T + (H - T - B) * (1 - Math.min(v, top) / top);
   svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
   const text = (x, y, s, a, cls) => { const t = svgEl('text', {x, y, 'text-anchor':a, ...(cls ? {class:cls} : {})}); t.textContent = s; svg.append(t); return t; };
   for (let v = 0; v <= top + 1e-9; v += step){ svg.append(svgEl('line', {x1:L, x2:W-R, y1:Y(v), y2:Y(v), stroke:v ? 'var(--grid)' : 'var(--axis)'})); text(L - 8, Y(v) + 4, compact(v, 'MWK'), 'end'); }
-  MONTHS.forEach((m, i) => { if (i % (small ? 6 : 3)) return; text(X(i), H - 8, MON[+m.slice(5) - 1] + ' ' + m.slice(2, 4), i ? 'middle' : 'start'); });
-  EV.filter(e => e.i > 0 && e.type !== 'data' && (e.cohort == null || inView(e.cohort))).forEach(e => {
+  const every = n - lo < 6 ? 1 : small ? 6 : 3;
+  MONTHS.forEach((m, i) => { if (i < lo || i > n || (i - lo) % every) return; text(X(i), H - 8, MON[+m.slice(5) - 1] + ' ' + m.slice(2, 4), i === lo ? 'start' : i === n ? 'end' : 'middle'); });
+  EV.forEach(e => { e.line = e.dot = null; if (e.i <= lo || e.i > n || e.type === 'data' || (e.cohort != null && !inView(e.cohort))) return;
     e.line = svgEl('line', {x1:X(e.i), x2:X(e.i), y1:T - 8, y2:H - B, stroke:'var(--axis)', 'stroke-dasharray':'3 3'});
     e.dot = svgEl('circle', {cx:X(e.i), cy:T - 14, r:5, fill:'var(--sun)', stroke:'var(--ink2)'}); svg.append(e.line, e.dot); });
   const clip = svgEl('clipPath', {id:'sofar'}), cut = svgEl('rect', {x:0, y:0, width:0, height:H}); clip.append(cut); svg.append(clip);
@@ -88,12 +93,13 @@ function build(){
     s.path = two(s, '9 6', {stroke:colour(s.c), 'stroke-width':5});
     s.head = svgEl('circle', {r:8, fill:colour(s.c), stroke:'var(--card)', 'stroke-width':3});
     g.append(svgEl('path', {d, fill:'none', stroke:'var(--card)', 'stroke-width':9, 'stroke-linejoin':'round'}), s.path); heads.append(s.head); });
-  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map((s, k) => { const i = endOf(s.c), late = i > n / 2,   // one label per row; late ones sit left of their line
+  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map((s, k) => { const i = endOf(s.c), late = i > (lo + n) / 2,   // one label per row; late ones sit left of their line
     t = text(X(i) + (late ? -7 : 7), T + 13 + 18 * k, `${small ? s.name.slice(-4) : s.name}: investments end`, late ? 'end' : 'start', 'e'); return {i, t}; });
   const pickPath = svgEl('g'), pickHead = svgEl('circle', {r:6, fill:'var(--ink)', stroke:'var(--card)', 'stroke-width':2});
   g.append(pickPath); heads.append(pickHead);
   const over = D.items.filter(s => s.on).reduce((t, s) => t + s.pts.filter(p => p[1] > top).length, 0);
-  G = {...D, ends, two, X, Y, W, L, R, n, top, cut, pickPath, pickHead, over};
+  G = {...D, ends, two, X, Y, W, L, R, lo, n, top, cut, pickPath, pickHead, over};
+  S.t = Math.max(lo, Math.min(n, S.t));
   words(); frame();
 }
 /* Everything that moves. Called on each step of the animation. */
@@ -123,6 +129,8 @@ function words(){
   // one row for each year of joining; box() fades the amounts in and out
   $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); s.mark = el('i', {style:`background:${colour(s.c)}`}); a.append(s.mark, document.createTextNode(s.name));
     s.amount = el('b'); s.under = el('small'); d.append(a, s.amount, s.under); return d; }));
+  $('slide').min = G.lo; $('slide').max = G.n;
+  $('evlist').replaceChildren(...EV.filter(e => mine(e) && e.type !== 'data').map(e => { const b = el('button', {type:'button', 'data-i':e.i}, e.label); b.prepend(el('small', {}, mLabel(e.m))); return b; }));
   $('oneLab').textContent = fam ? 'Follow one family' : 'Follow one group';
   $('one').replaceChildren(el('option', {value:''}, 'None'), ...G.items.filter(s => s.on).map(s => el('option', {value:s.i}, s.name))); $('one').value = S.one ?? '';
   const n = [];
@@ -140,7 +148,7 @@ function box(i, one){
     s.mark.className = late ? 'dash' : ''; s.mark.style.setProperty('--dash', colour(s.c));  swap(s.amount, v == null ? '–' : mk(v));
     const rest = G.items.filter(x => x.c === s.c).map(x => valueAt(x.pts, i)).filter(x => x != null);
     swap(s.under, i < s.pts[0]?.[0] ? 'Not in CII yet' : v == null ? 'No figures this month' : fam && rest.length ? `Average. Middle family: ${mk(median(rest))}` : 'Average per family'); });
-  const here = EV.filter(e => i >= e.i && i <= (e.i2 ?? e.i) && (e.cohort == null || inView(e.cohort))), last = EV.filter(e => e.i < i && e.type !== 'data' && (e.cohort == null || inView(e.cohort))).pop();
+  const here = EV.filter(e => i >= e.i && i <= (e.i2 ?? e.i) && (e.cohort == null || inView(e.cohort))), last = EV.filter(e => mine(e) && e.i < i && e.type !== 'data').pop();
   const card = (e, cls, extra) => { const d = el('div', {class:'ev ' + cls}, e.label); if (extra) d.append(el('small', {}, extra)); return d; };
   const main = here.filter(e => e.type !== 'data').map(e => card(e, 'on'));
   if (!main.length) main.push(el('div', {class:'ev quiet'}, last ? `Nothing recorded this month. Last: ${last.label}, ${mLabel(last.m)}.` : 'Nothing recorded this month.'));
@@ -148,8 +156,8 @@ function box(i, one){
   swap($('events'), main.map(x => x.textContent).join('|'), ...main);
   // on a phone the box sits below the chart, so the event is also shown just above it
   const live = here.filter(e => e.type !== 'data'); $('cap').className = 'cap' + (live.length ? ' on' : ''); swap($('cap'), live.length ? live.map(e => e.label).join('; ') : 'No key event this month');
-  const p = PRICES[m]?.cpi, q = i ? PRICES[MONTHS[i-1]]?.cpi : null, f = PRICES[MONTHS[0]]?.cpi, pc = (a, b) => { const x = 100 * (a / b - 1); return `${x < 0 ? 'Down' : 'Up'} about ${Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0)}%`; };
-  swap($('prices'), !p ? 'No price figure for this month yet.' : !q ? `The starting point: later months are compared with ${mLabel(MONTHS[0])}.` : `${pc(p, q)} this month. ${pc(p, f)} since ${mLabel(MONTHS[0])}.`);
+  const p = PRICES[m]?.cpi, q = i ? PRICES[MONTHS[i-1]]?.cpi : null, start = MONTHS[G.lo], f = PRICES[start]?.cpi, pc = (a, b) => { const x = 100 * (a / b - 1); return `${x < 0 ? 'Down' : 'Up'} about ${Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0)}%`; };
+  swap($('prices'), !p ? 'No price figure for this month yet.' : i === G.lo ? `${q ? pc(p, q) + ' this month. ' : ''}Later months are compared with ${mLabel(start)}.` : `${pc(p, q)} this month. ${pc(p, f)} since ${mLabel(start)}.`);
   const v = one && valueAt(one.pts, i); swap($('oneVal'), !one ? 'Or tap a line on the chart.' : `${S.hover != null && S.hover !== S.one ? one.name + ': ' : ''}${v == null ? 'no figure this month' : mk(v)}`);
   [...$('evlist').children].forEach(b => +b.dataset.i === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
 }
@@ -158,10 +166,10 @@ function box(i, one){
 let raf = 0, from = 0, held = 0;
 function stop(){ S.playing = false; cancelAnimationFrame(raf); S.t = Math.round(S.t); $('play').textContent = S.t >= G.n ? 'Play again' : 'Play'; frame(); }
 function play(){
-  if (S.t >= G.n) S.t = 0;
+  if (S.t >= G.n) S.t = G.lo;
   S.playing = true; $('play').textContent = 'Pause'; from = S.t; held = performance.now(); frame();
   const tick = now => { if (!S.playing) return;
-    const stay = EV.some(e => e.i === from && e.type !== 'data' && (e.cohort == null || inView(e.cohort))) ? EVENT_STEP - STEP : STEP * .25, gone = now - held - stay;
+    const stay = EV.some(e => e.i === from && e.type !== 'data' && mine(e)) ? EVENT_STEP - STEP : STEP * .25, gone = now - held - stay;
     if (gone > 0){ const k = Math.min(1, gone / (STEP * .75));
       if (k >= 1){ from++; S.t = from; held = now; } else if (!CALM.matches) S.t = from + k;
       frame(); }
@@ -169,7 +177,7 @@ function play(){
     raf = requestAnimationFrame(tick); };
   raf = requestAnimationFrame(tick);
 }
-function jump(i){ S.t = Math.max(0, Math.min(G.n, i)); if (S.playing) stop(); else { $('play').textContent = S.t >= G.n ? 'Play again' : 'Play'; frame(); } }
+function jump(i){ S.t = Math.max(G.lo, Math.min(G.n, i)); if (S.playing) stop(); else { $('play').textContent = S.t >= G.n ? 'Play again' : 'Play'; frame(); } }
 
 /* ---------------------------------------------------------- controls */
 function segs(){
@@ -183,7 +191,9 @@ function segs(){
 }
 $('pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const {k, v} = b.dataset; S[k] = v;
   if (k === 'view' || k === 'who') S.one = null; S.hover = null; MONEY.mode = S.money;
-  segs(); build(); document.querySelector(`[data-k=${k}][data-v="${v}"]`).focus(); });
+  // new families: play on from the month they joined, or show their whole line, ready to play from there
+  const going = S.playing; if (k === 'who'){ if (going) stop(); [S.t] = range().slice(going ? 0 : 1); }
+  segs(); build(); if (k === 'who'){ $('play').textContent = 'Play'; if (going) play(); } document.querySelector(`[data-k=${k}][data-v="${v}"]`).focus(); });
 $('play').addEventListener('click', () => { if (S.playing) return stop(); if (innerWidth <= 860) document.querySelector('.playrow').scrollIntoView({behavior:CALM.matches ? 'auto' : 'smooth', block:'start'}); play(); });
 $('slide').addEventListener('input', e => jump(+e.target.value));
 $('one').addEventListener('change', e => { S.one = e.target.value === '' ? null : +e.target.value; frame(); });
@@ -191,7 +201,7 @@ $('evlist').addEventListener('click', e => { const b = e.target.closest('button'
 /* The line nearest the pointer, among what has been drawn so far. */
 function nearest(e){
   const r = $('chart').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-  const t = Math.max(0, Math.min(S.t, (px - G.L) / ((G.W - G.L - G.R) / G.n))); let best = null, gap = 26;
+  const t = Math.max(G.lo, Math.min(S.t, G.lo + (px - G.L) * Math.max(1, G.n - G.lo) / (G.W - G.L - G.R))); let best = null, gap = 26;
   G.items.forEach(s => { if (!s.on) return; const v = valueAt(s.pts, t); if (v == null) return; const d = Math.hypot(G.X(t) - px, G.Y(v) - py); if (d < gap){ gap = d; best = s.i; } });
   return best;
 }
@@ -208,8 +218,6 @@ $('chart').addEventListener('click', e => { const h = nearest(e); S.one = h === 
     // the page names families by the year they joined, not by cohort number
     const plain = s => s.replace(/^Cohort (\d) joins$/, (_, c) => `Families of ${joined(+c).slice(-4)} join`).replace(/^Cohort (\d)(:|'s) /, (_, c, x) => `${joined(+c)}: `);
     EV = EVENTS.map(e => ({...e, label:plain(e.label), m:e.month, i:MONTHS.indexOf(e.month), i2:e.to ? MONTHS.indexOf(e.to) : undefined})).filter(e => e.i >= 0).sort((a, b) => a.i - b.i);
-    $('slide').max = MONTHS.length - 1;
-    $('evlist').replaceChildren(...EV.filter(e => e.type !== 'data').map(e => { const b = el('button', {type:'button', 'data-i':e.i}, e.label); b.prepend(el('small', {}, mLabel(e.m))); return b; }));
     $('foot').textContent = 'Families were not chosen at random, so a change after an event is not proof that the event caused it. Prices are the national consumer price index; some months are estimated. ' + (liveError ? 'New journals could not be loaded just now, so this shows the group reports only.' : '');
     S.t = MONTHS.length - 1; segs(); build(); $('play').textContent = 'Play';
     new ResizeObserver(() => { if (G && $('chart').clientWidth !== G.W) build(); }).observe($('chart'));
