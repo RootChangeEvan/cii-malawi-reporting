@@ -51,3 +51,4 @@ footer{font-size:14px;color:var(--ink2);padding-bottom:40px}
 .all .filters{margin:14px 0 6px}.all .chart-wrap{margin-top:8px}.all svg{overflow:hidden}.all .moneybar{margin:12px 0 0}.all .moneybar .seg{background:var(--wash)}
 .all table{font-size:14px}.all td:first-child{position:sticky;left:0;background:var(--card)}.all .scroll{max-height:460px;overflow:auto}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px}.top a{color:#fff;font-weight:600;font-size:15px;padding:10px 0}
+.links{display:flex;flex-wrap:wrap;gap:0 22px}
