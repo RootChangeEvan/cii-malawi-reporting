@@ -14,8 +14,8 @@ const STEP = 900, EVENT_STEP = 2800, FADE = 450;   // milliseconds a month stays
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, playing:false};
 /* Families whose investments have ended get a dashed average from that month on.
-   Their last investment came in month 13 after joining (June 2024 for cohort 1). */
-const ENDED = [1];
+   Their last investment came in month 13 after joining (June 2024 for cohort 1, June 2025 for cohort 2). */
+const ENDED = [1, 2];
 const endOf = c => { const v = ENDED.includes(c) ? investmentMonths(c).pop() : null, i = v ? MONTHS.indexOf(v.m) : -1; return i < 0 ? null : i; };
 let FAM = null, MONTHS = [], EV = [], ROW = [], G = null;   // G: what is on the chart now
 const joined = c => 'Joined ' + ROW.find(r => r.cohort === c).month.slice(0, 4);
@@ -85,7 +85,8 @@ function build(){
     if (b.length) s.path.append(svgEl('path', {...look, d:path(b), stroke:colour(s.c), 'stroke-dasharray':'9 6'}));
     s.head = svgEl('circle', {r:8, fill:colour(s.c), stroke:'var(--card)', 'stroke-width':3});
     g.append(svgEl('path', {d, fill:'none', stroke:'var(--card)', 'stroke-width':9, 'stroke-linejoin':'round'}), s.path); heads.append(s.head); });
-  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map(s => { const i = endOf(s.c), t = text(X(i) + 7, T + 13, small ? 'Investments end' : `${s.name}: investments end`, 'start', 'e'); return {i, t}; });
+  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map((s, k) => { const i = endOf(s.c), late = i > n / 2,   // one label per row; late ones sit left of their line
+    t = text(X(i) + (late ? -7 : 7), T + 13 + 18 * k, `${small ? s.name.slice(-4) : s.name}: investments end`, late ? 'end' : 'start', 'e'); return {i, t}; });
   const pickPath = svgEl('path', {fill:'none', stroke:'var(--ink)', 'stroke-width':3, 'stroke-linejoin':'round'}), pickHead = svgEl('circle', {r:6, fill:'var(--ink)', stroke:'var(--card)', 'stroke-width':2});
   g.append(pickPath); heads.append(pickHead);
   const over = D.items.filter(s => s.on).reduce((t, s) => t + s.pts.filter(p => p[1] > top).length, 0);

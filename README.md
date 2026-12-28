@@ -45,7 +45,7 @@ Still to do:
 
 ### Timeline (`timeline.html`)
 - Plays savings, income and debt month by month, with averages by joining year, a line for each group, and a box of events and price changes. `timeline.js` and `timeline.css` hold the code.
-- The 2023 families' average turns dashed after their last investment (June 2024). `ENDED` in `timeline.js` lists the cohorts this applies to; the month comes from `data/payments.json`.
+- The average turns dashed after a cohort's last investment (June 2024 for families who joined in 2023, June 2025 for 2024). `ENDED` in `timeline.js` lists the cohorts this applies to; the month comes from `data/payments.json`.
 - It can also draw a line for each family, but only if `data/families.json` is present. That file holds family-level figures. This repository and its site are public, so the file is in `.gitignore` and must never be added.
 
 ### Prices and events (update these by hand)
