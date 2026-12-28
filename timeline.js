@@ -102,7 +102,7 @@ function frame(){
 function words(){
   const M = MEASURES[S.measure], fam = S.view === 'families', cs = G.avg.filter(s => s.on);
   $('title').textContent = M.title;
-  $('sub').textContent = `${M.sub}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
+  $('sub').textContent = `${fam ? M.sub : 'On average, ' + M.sub[0].toLowerCase() + M.sub.slice(1)}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
   $('key').replaceChildren(...cs.map(s => { const e = el('span'); e.append(el('i', {class:'l', style:`background:${colour(s.c)}`}), document.createTextNode(s.name)); return e; }), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
   // one row for each year of joining; box() fades the amounts in and out
   $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); a.append(el('i', {style:`background:${colour(s.c)}`}), document.createTextNode(s.name));
