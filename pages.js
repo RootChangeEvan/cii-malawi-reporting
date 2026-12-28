@@ -133,12 +133,11 @@ function buildCards(){
   const bars = { payout:[[{rows:F.payout_use}], '%'], types:[[{rows:F.business_types}], '%'], goals:[[{rows:F.goals}], '%'], inv:[[{rows:F.first_investment}], '%'],
     biz:[fromFile(F.business_income).map(s => ({c:s.c, rows:money(s.rows)})), 'K'] };
   qa('[data-bars]').forEach(e => barList(e, ...bars[e.dataset.bars]));
-  // top third against bottom third; the ratio comes from unrounded averages
-  const k = v => 'MK ' + Math.round(toBase(v)) + 'K', times = v => (v < 3 ? v.toFixed(1) : Math.round(v)) + ' times', most = Math.max(...Object.values(F.income_gap).flat());
-  $('gapbars').replaceChildren(...Object.entries(F.income_gap).flatMap(([c, gap]) => { const low = F.income_thirds[c][0], high = F.income_thirds[c][2];
-    return [el('h3', {}, roundName(c)), ...gap.map((v, i) => { const r = el('div', {class:'r'});
-      r.append(el('span', {}, i ? 'Feb to Apr 2025' : 'First three months'), el('i', {style:`width:${(100 * v / most).toFixed(1)}%;background:var(--${i ? 'bar' : 'pale'})`}), el('b', {}, times(v)), el('small', {}, `${k(high[i + 1])} against ${k(low[i + 1])}`));
-      return r; })]; }));
+  // the thin mark is what shuffled families would show
+  const top = Math.max(...F.growth_links.map(r => r[1])) * 1.04, at = v => (100 * v / top).toFixed(1) + '%';
+  $('growth').replaceChildren(...F.growth_links.map(([name, share, luck, clear]) => { const r = el('div', {class:'r'}), t = el('span', {class:'t', role:'img', 'aria-label':`${share}%, against ${luck}% by luck`});
+    t.append(el('i', {style:`width:${at(share)};background:var(--${clear ? 'bar' : 'pale'})`}), el('s', {style:`left:${at(luck)}`}));
+    r.append(el('span', {}, name), t, el('b', {'aria-hidden':'true'}, share + '%')); return r; }));
   // titles that depend on how many groups moved
   const count = sets => { const r = sets.flatMap(s => s.rows); return {n:r.length, up:r.filter(x => x[2] > x[1]).length, down:r.filter(x => Math.round(x[2]) < Math.round(x[1])).length}; };
   const title = (o, verb) => o.up === o.n ? `Every group ${verb} more than when it started` : `${NUM[o.up] ?? o.up} of ${(NUM[o.n] ?? String(o.n)).toLowerCase()} groups ${verb.replace(/s$/, '')} more than when they started`;
@@ -220,5 +219,5 @@ document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[p
 document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json?v=3').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+Promise.all([load(), fetch('data/family-findings.json?v=4').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
   if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure
