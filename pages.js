@@ -102,6 +102,21 @@ function barList(box, sets, unit){
   sets.forEach(s => { if (s.c) box.append(el('h3', {style:'font-size:14px;font-weight:600;color:var(--ink2)'}, roundName(s.c)));
     s.rows.forEach(([name, v]) => { const r = el('div', {class:'r'}); r.append(el('span', {}, name), el('i', {style:`width:${(100 * v / max).toFixed(1)}%`}), el('b', {}, Math.round(v) + unit)); box.append(r); }); });
 }
+/* One dot per family. Hover, tap or the arrow keys show that family's change. */
+function familyDots(list, label){
+  const box = el('div', {class:'dots', role:'group', 'aria-label':label}), tip = el('div', {class:'tip', 'aria-hidden':'true'});
+  const all = list.map(([v, text], i) => el('button', {type:'button', style:`background:var(--${v})`, 'aria-label':text, tabindex:i ? -1 : 0}));
+  const hide = () => { tip.style.display = 'none'; };
+  const show = b => { tip.textContent = b.getAttribute('aria-label'); tip.style.display = 'block';
+    tip.style.left = Math.max(0, Math.min(b.offsetLeft + (b.offsetWidth - tip.offsetWidth) / 2, box.clientWidth - tip.offsetWidth)) + 'px'; tip.style.top = (b.offsetTop - tip.offsetHeight - 6) + 'px'; };
+  const on = e => { const b = e.target.closest('button'); if (b) show(b); };
+  box.append(...all, tip);
+  box.addEventListener('pointerover', on); box.addEventListener('focusin', on); box.addEventListener('click', on);
+  box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); }); box.addEventListener('focusout', hide);
+  box.addEventListener('keydown', e => { const i = all.indexOf(e.target), to = i + ({ArrowRight:1, ArrowLeft:-1, ArrowDown:10, ArrowUp:-10}[e.key] || 0);
+    if (e.key === 'Escape') hide(); if (to === i || !all[to]) return; e.preventDefault(); all[i].tabIndex = -1; all[to].tabIndex = 0; all[to].focus(); });
+  return box;
+}
 const NUM = ['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
 function buildCards(){
   const money = rows => rows.map(([n, ...v]) => [n, ...v.map(toBase)]);
@@ -127,8 +142,8 @@ function buildCards(){
   const key = cs => cs.map(c => { const s = el('span'); s.append(el('i', {class:'l', style:`background:${cVar(c)}`}), document.createTextNode(roundName(c))); return s; });
   qa('[data-ck]').forEach(e => e.replaceChildren(...key(cohorts()))); qa('[data-ck2]').forEach(e => e.replaceChildren(...key(Object.keys(F.income_enough))));
 
-  $('who').replaceChildren(...Object.entries(F.income_change).map(([c, n]) => { const d = el('div'), dots = el('div', {class:'dots', role:'img', 'aria-label':`${n[0]} earning more, ${n[1]} about the same, ${n[2]} earning less`}), p = el('p');
-    ['bar','pale','down'].forEach((v, i) => { for (let j = 0; j < n[i]; j++) dots.append(el('i', {style:`background:var(--${v})`})); });
+  $('who').replaceChildren(...Object.entries(F.income_change).map(([c, n]) => { const d = el('div'), p = el('p'), pct = F.income_change_percent[c];
+    const dots = familyDots([...pct.more.map(v => ['bar', `Up ${v.toLocaleString('en-US')}%`]), ...Array(n[1]).fill(['pale', 'About the same']), ...pct.less.map(v => ['down', `Down ${-v}%`])], `${roundName(c)}: change in each family's income`);
     [' earning more, ',' about the same, ',' earning less'].forEach((t, i) => p.append(el('b', {}, String(n[i])), document.createTextNode(t)));
     d.append(el('h3', {}, roundName(c)), dots, p); return d; }));
   const sizes = ['No debt','Up to half a month','Half to one month','One to two months','More than two months'];
@@ -199,5 +214,5 @@ document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[p
 document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+Promise.all([load(), fetch('data/family-findings.json?v=2').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
   if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure
