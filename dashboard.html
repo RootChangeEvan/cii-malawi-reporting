@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cii.css?v=4">
-<link rel="stylesheet" href="pages.css?v=3">
+<link rel="stylesheet" href="pages.css?v=4">
 </head>
 <body class="viz-root">
 <div class="band"><div class="in">
@@ -28,7 +28,7 @@
 </section>
 
 <section id="income" hidden>
- <div class="card"><h2>What happened to each family's income</h2><p class="sub">Each dot is one family. First three months in CII compared with Feb to Apr 2025, after inflation. "About the same" means within 10%.</p><div class="key"><span><i style="background:var(--bar)"></i>Earning more</span><span><i style="background:var(--pale)"></i>About the same</span><span><i style="background:var(--down)"></i>Earning less</span></div><div class="who" id="who"></div></div>
+ <div class="card"><h2>What happened to each family's income</h2><p class="sub">Each dot is one family. First three months in CII compared with Feb to Apr 2025, after inflation. "About the same" means within 10%. Hover over or tap a dot for the change.</p><div class="key"><span><i style="background:var(--bar)"></i>Earning more</span><span><i style="background:var(--pale)"></i>About the same</span><span><i style="background:var(--down)"></i>Earning less</span></div><div class="who" id="who"></div><p class="note">The biggest rises are mostly families who started with very little.</p></div>
  <div class="card"><h2>Average income since joining</h2><p class="sub">Thousand kwacha a month in <span data-base>Aug 2025</span> prices, lined up by months since joining.</p><div class="key" data-ck></div><svg data-line="income" role="img" aria-label="Average income by month since joining"></svg><div class="read" aria-live="polite"></div></div>
  <div class="g"><div class="col"><div class="card"><h2>The gap between families widened</h2><p class="sub">Average monthly income of the lowest, middle and highest earners in each period, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="db" data-db="spread"></div><p class="note">These are not the same families in both periods. On average, the families who started lowest moved up.</p></div>
 <div class="card"><h2>What the businesses are</h2><p class="sub">Share of the 835 business entries in journals, May 2024 to Apr 2025.</p><div class="bars" data-bars="types"></div></div></div>
@@ -68,6 +68,6 @@
 <footer id="foot"></footer>
 </main>
 <script src="cii-core.js?v=5"></script>
-<script src="pages.js?v=4"></script>
+<script src="pages.js?v=5"></script>
 </body>
 </html>
