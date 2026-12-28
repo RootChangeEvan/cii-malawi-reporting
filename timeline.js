@@ -12,12 +12,11 @@ const MEASURES = {
 };
 const STEP = 900, EVENT_STEP = 2800, FADE = 450;   // milliseconds a month stays up; longer when something happened
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
-const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, after:'dash', playing:false};
-/* Families whose investments have ended get a different line from that month on.
+const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, playing:false};
+/* Families whose investments have ended get a dashed average from that month on.
    Their last investment came in month 13 after joining (June 2024 for cohort 1). */
 const ENDED = [1];
 const endOf = c => { const v = ENDED.includes(c) ? investmentMonths(c).pop() : null, i = v ? MONTHS.indexOf(v.m) : -1; return i < 0 ? null : i; };
-const LATER = 'var(--c4)';   // line colour after the last investment, in the colour version
 let FAM = null, MONTHS = [], EV = [], ROW = [], G = null;   // G: what is on the chart now
 const joined = c => 'Joined ' + ROW.find(r => r.cohort === c).month.slice(0, 4);
 const colour = c => `var(--c${(c - 1) % 4 + 1})`;
@@ -73,18 +72,17 @@ function build(){
   const clip = svgEl('clipPath', {id:'sofar'}), cut = svgEl('rect', {x:0, y:0, width:0, height:H}); clip.append(cut); svg.append(clip);
   const g = svgEl('g', {'clip-path':'url(#sofar)'}), heads = svgEl('g'); svg.append(g, heads);
   const path = pts => pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('');
-  const fam = S.view === 'families', tint = S.after === 'colour';
+  const fam = S.view === 'families';
   // the part of a line up to its last investment, and the part after it
   const split = s => { const e = endOf(s.c), v = e == null ? null : valueAt(s.pts, e); return v == null ? [s.pts, []] : [s.pts.filter(p => p[0] <= e), [[e, v], ...s.pts.filter(p => p[0] > e)]]; };
   D.items.forEach(s => { s.on = inView(s.c); if (!s.on) return;
-    const [a, b] = tint ? split(s) : [s.pts, []], look = {fill:'none', 'stroke-width':fam ? 1.2 : 1.8, 'stroke-linejoin':'round'};
-    s.path = svgEl('g'); s.path.append(svgEl('path', {...look, d:path(a), stroke:colour(s.c)})); if (b.length) s.path.append(svgEl('path', {...look, d:path(b), stroke:LATER}));
+    s.path = svgEl('path', {d:path(s.pts), fill:'none', stroke:colour(s.c), 'stroke-width':fam ? 1.2 : 1.8, 'stroke-linejoin':'round'});
     s.head = svgEl('circle', {r:fam ? 3.2 : 4, fill:colour(s.c)}); g.append(s.path); heads.append(s.head); });
   // a line that changes is drawn last, so the change is never hidden under another average
   [...D.avg].sort((a, b) => (endOf(a.c) != null) - (endOf(b.c) != null)).forEach(s => { s.on = inView(s.c); if (!s.on) return;
-    const [a, b] = split(s), d = path(tint ? s.pts : a), look = {fill:'none', 'stroke-width':5, 'stroke-linejoin':'round'};
-    s.path = svgEl('g'); s.path.append(svgEl('path', {...look, d:path(a), stroke:colour(s.c), 'stroke-linecap':'round'}));
-    if (b.length) s.path.append(svgEl('path', {...look, d:path(b), ...(tint ? {stroke:LATER, 'stroke-linecap':'round'} : {stroke:colour(s.c), 'stroke-dasharray':'9 6'})}));
+    const [a, b] = split(s), d = path(a), look = {fill:'none', 'stroke-width':5, 'stroke-linejoin':'round'};
+    s.path = svgEl('g'); s.path.append(svgEl('path', {...look, d, stroke:colour(s.c), 'stroke-linecap':'round'}));
+    if (b.length) s.path.append(svgEl('path', {...look, d:path(b), stroke:colour(s.c), 'stroke-dasharray':'9 6'}));
     s.head = svgEl('circle', {r:8, fill:colour(s.c), stroke:'var(--card)', 'stroke-width':3});
     g.append(svgEl('path', {d, fill:'none', stroke:'var(--card)', 'stroke-width':9, 'stroke-linejoin':'round'}), s.path); heads.append(s.head); });
   const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map(s => { const i = endOf(s.c), t = text(X(i) + 7, T + 13, small ? 'Investments end' : `${s.name}: investments end`, 'start', 'e'); return {i, t}; });
@@ -106,7 +104,6 @@ function frame(){
   if (shown){ if (G.pickOf !== picked){ G.pickOf = picked; G.pickPath.setAttribute('d', G.path(one.pts)); } put(one, G.pickHead); }
   const i = Math.floor(t + 1e-6);
   G.ends.forEach(e => e.t.setAttribute('opacity', e.i <= t ? 1 : 0));
-  if (S.after === 'colour') [...G.items, ...G.avg].forEach(s => { const e = endOf(s.c); if (s.on && e != null) s.head.setAttribute('fill', t > e ? LATER : colour(s.c)); });
   EV.forEach(e => { if (!e.dot) return; const seen = e.i <= t; e.dot.setAttribute('opacity', seen ? 1 : .25); e.line.setAttribute('opacity', seen ? 1 : .3); e.dot.setAttribute('r', e.i === i ? 8 : 5); });
   if (G.shown !== i || G.shownOne !== picked){ G.shown = i; G.shownOne = picked; box(i, one); }
 }
@@ -118,7 +115,7 @@ function words(){
   $('sub').textContent = `${fam ? M.sub : 'On average, ' + M.sub[0].toLowerCase() + M.sub.slice(1)}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
   const entry = (attrs, t) => { const e = el('span'); e.append(el('i', attrs), document.createTextNode(t)); return e; };
   $('key').replaceChildren(...cs.flatMap(s => [entry({class:'l', style:`background:${colour(s.c)}`}, s.name),
-    ...(endOf(s.c) == null ? [] : [S.after === 'colour' ? entry({class:'l', style:`background:${LATER}`}, `${s.name}, after investments end`) : entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, average after investments end`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
+    ...(endOf(s.c) == null ? [] : [entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, average after investments end`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
   // one row for each year of joining; box() fades the amounts in and out
   $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); s.mark = el('i', {style:`background:${colour(s.c)}`}); a.append(s.mark, document.createTextNode(s.name));
     s.amount = el('b'); s.under = el('small'); d.append(a, s.amount, s.under); return d; }));
@@ -136,7 +133,7 @@ function box(i, one){
   const m = MONTHS[i]; $('month').textContent = mLabel(m); $('slide').value = i; $('slide').setAttribute('aria-valuetext', mLabel(m));
   const fam = S.view === 'families';
   G.avg.filter(s => s.on).forEach(s => { const v = valueAt(s.pts, i), e = endOf(s.c), late = e != null && i > e;
-    s.mark.className = late && S.after === 'dash' ? 'dash' : ''; s.mark.style.setProperty('--dash', colour(s.c)); s.mark.style.background = late && S.after === 'colour' ? LATER : colour(s.c); swap(s.amount, v == null ? '–' : mk(v));
+    s.mark.className = late ? 'dash' : ''; s.mark.style.setProperty('--dash', colour(s.c));  swap(s.amount, v == null ? '–' : mk(v));
     const rest = G.items.filter(x => x.c === s.c).map(x => valueAt(x.pts, i)).filter(x => x != null);
     swap(s.under, i < s.pts[0]?.[0] ? 'Not in CII yet' : v == null ? 'No figures this month' : fam && rest.length ? `Average. Middle family: ${mk(median(rest))}` : 'Average per family'); });
   const here = EV.filter(e => i >= e.i && i <= (e.i2 ?? e.i) && (e.cohort == null || inView(e.cohort))), last = EV.filter(e => e.i < i && e.type !== 'data' && (e.cohort == null || inView(e.cohort))).pop();
@@ -183,13 +180,6 @@ function segs(){
 $('pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const {k, v} = b.dataset; S[k] = v;
   if (k === 'view' || k === 'who') S.one = null; S.hover = null; MONEY.mode = S.money;
   segs(); build(); document.querySelector(`[data-k=${k}][data-v="${v}"]`).focus(); });
-/* While the two versions are being compared (private preview only). */
-function compare(){
-  if (!FAM) return; const seg = el('div', {class:'seg', role:'group', 'aria-label':'After investments end'});
-  [['dash', 'Dashed line'], ['colour', 'Color change']].forEach(([v, t]) => seg.append(el('button', {type:'button', 'data-v':v, 'aria-pressed':String(S.after === v), ...(S.after === v ? {class:'on'} : {})}, t)));
-  $('after').replaceChildren(el('span', {}, 'After investments end:'), seg);
-}
-$('after').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.after = b.dataset.v; compare(); build(); $('after').querySelector('.on').focus(); });
 $('play').addEventListener('click', () => { if (S.playing) return stop(); if (innerWidth <= 860) document.querySelector('.playrow').scrollIntoView({behavior:CALM.matches ? 'auto' : 'smooth', block:'start'}); play(); });
 $('slide').addEventListener('input', e => jump(+e.target.value));
 $('one').addEventListener('change', e => { S.one = e.target.value === '' ? null : +e.target.value; frame(); });
@@ -217,7 +207,7 @@ $('chart').addEventListener('click', e => { const h = nearest(e); S.one = h === 
     $('slide').max = MONTHS.length - 1;
     $('evlist').replaceChildren(...EV.filter(e => e.type !== 'data').map(e => { const b = el('button', {type:'button', 'data-i':e.i}, e.label); b.prepend(el('small', {}, mLabel(e.m))); return b; }));
     $('foot').textContent = 'Families were not chosen at random, so a change after an event is not proof that the event caused it. Prices are the national consumer price index; some months are estimated. ' + (liveError ? 'New journals could not be loaded just now, so this shows the group reports only.' : '');
-    S.t = MONTHS.length - 1; segs(); compare(); build(); $('play').textContent = 'Play';
+    S.t = MONTHS.length - 1; segs(); build(); $('play').textContent = 'Play';
     new ResizeObserver(() => { if (G && $('chart').clientWidth !== G.W) build(); }).observe($('chart'));
   } catch (e){ $('title').textContent = 'The figures could not be loaded. Please reload the page.'; console.error(e); }
 })();
