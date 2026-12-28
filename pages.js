@@ -124,7 +124,7 @@ function buildCards(){
   const db = {
     zero: [[{rows: Object.entries(F.nothing_saved).map(([c, v]) => [roundName(c), ...v])}], '%', 'Feb to Apr 2025'],
     where: [fromFile(F.where_saved), '%'], lender: [fromFile(F.who_owed), '%'], scores: [fromFile(F.scores), ''],
-    spread: [fromFile(F.income_thirds).map(s => ({c:s.c, rows:money(s.rows)})), 'K'], gsav: [sav, 'K'], ginc: [inc, 'K'], gbur: [bur, '%'],
+    gsav: [sav, 'K'], ginc: [inc, 'K'], gbur: [bur, '%'],
   };
   qa('[data-db]').forEach(e => dumbbell(e, ...db[e.dataset.db]));
   // name the newer groups the by-group cards leave out, until they have enough months
@@ -133,6 +133,12 @@ function buildCards(){
   const bars = { payout:[[{rows:F.payout_use}], '%'], types:[[{rows:F.business_types}], '%'], goals:[[{rows:F.goals}], '%'], inv:[[{rows:F.first_investment}], '%'],
     biz:[fromFile(F.business_income).map(s => ({c:s.c, rows:money(s.rows)})), 'K'] };
   qa('[data-bars]').forEach(e => barList(e, ...bars[e.dataset.bars]));
+  // top third against bottom third; the ratio comes from unrounded averages
+  const k = v => 'MK ' + Math.round(toBase(v)) + 'K', times = v => (v < 3 ? v.toFixed(1) : Math.round(v)) + ' times', most = Math.max(...Object.values(F.income_gap).flat());
+  $('gapbars').replaceChildren(...Object.entries(F.income_gap).flatMap(([c, gap]) => { const low = F.income_thirds[c][0], high = F.income_thirds[c][2];
+    return [el('h3', {}, roundName(c)), ...gap.map((v, i) => { const r = el('div', {class:'r'});
+      r.append(el('span', {}, i ? 'Feb to Apr 2025' : 'First three months'), el('i', {style:`width:${(100 * v / most).toFixed(1)}%;background:var(--${i ? 'bar' : 'pale'})`}), el('b', {}, times(v)), el('small', {}, `${k(high[i + 1])} against ${k(low[i + 1])}`));
+      return r; })]; }));
   // titles that depend on how many groups moved
   const count = sets => { const r = sets.flatMap(s => s.rows); return {n:r.length, up:r.filter(x => x[2] > x[1]).length, down:r.filter(x => Math.round(x[2]) < Math.round(x[1])).length}; };
   const title = (o, verb) => o.up === o.n ? `Every group ${verb} more than when it started` : `${NUM[o.up] ?? o.up} of ${(NUM[o.n] ?? String(o.n)).toLowerCase()} groups ${verb.replace(/s$/, '')} more than when they started`;
@@ -214,5 +220,5 @@ document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[p
 document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json?v=2').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+Promise.all([load(), fetch('data/family-findings.json?v=3').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
   if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure
