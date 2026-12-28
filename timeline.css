@@ -24,7 +24,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--brand);curs
 /* text that changes with the month: old and new share one spot and cross-fade */
 .fade{display:grid}.fade>*{grid-area:1/1;transition:opacity .45s ease}.fade>.in-new,.fade>.out-old{opacity:0}
 .box .f b.fade{justify-items:end}.cap{transition:background-color .45s,color .45s}
-#chart path,#chart circle,#chart line{transition:opacity .45s ease}#chart circle{transition:opacity .45s ease,r .45s ease}
+#chart g,#chart path,#chart circle,#chart line{transition:opacity .45s ease}#chart circle{transition:opacity .45s ease,r .45s ease}
 .evlist button{transition:background-color .45s}
 @media(prefers-reduced-motion:reduce){.fade>*,.cap,#chart *,.evlist button{transition:none!important}}
 @media(min-width:861px){.cap.fade{display:none}}

@@ -13,7 +13,8 @@ const MEASURES = {
 const STEP = 900, EVENT_STEP = 2800, FADE = 450;   // milliseconds a month stays up; longer when something happened
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, playing:false};
-/* Families whose investments have ended get a dashed average from that month on.
+/* Families whose investments have ended get dashed lines from that month on:
+   their average, their groups and each family.
    Their last investment came in month 13 after joining (June 2024 for cohort 1, June 2025 for cohort 2). */
 const ENDED = [1, 2];
 const endOf = c => { const v = ENDED.includes(c) ? investmentMonths(c).pop() : null, i = v ? MONTHS.indexOf(v.m) : -1; return i < 0 ? null : i; };
@@ -75,22 +76,24 @@ function build(){
   const fam = S.view === 'families';
   // the part of a line up to its last investment, and the part after it
   const split = s => { const e = endOf(s.c), v = e == null ? null : valueAt(s.pts, e); return v == null ? [s.pts, []] : [s.pts.filter(p => p[0] <= e), [[e, v], ...s.pts.filter(p => p[0] > e)]]; };
+  // a line as two paths: solid, then dashed
+  const two = (s, dash, look) => { const [a, b] = split(s), g = svgEl('g', {fill:'none', 'stroke-linejoin':'round', ...look});
+    g.append(svgEl('path', {d:path(a)})); if (b.length) g.append(svgEl('path', {d:path(b), 'stroke-dasharray':dash})); return g; };
   D.items.forEach(s => { s.on = inView(s.c); if (!s.on) return;
-    s.path = svgEl('path', {d:path(s.pts), fill:'none', stroke:colour(s.c), 'stroke-width':fam ? 1.2 : 1.8, 'stroke-linejoin':'round'});
+    s.path = two(s, '5 4', {stroke:colour(s.c), 'stroke-width':fam ? 1.2 : 1.8});
     s.head = svgEl('circle', {r:fam ? 3.2 : 4, fill:colour(s.c)}); g.append(s.path); heads.append(s.head); });
   // a line that changes is drawn last, so the change is never hidden under another average
   [...D.avg].sort((a, b) => (endOf(a.c) != null) - (endOf(b.c) != null)).forEach(s => { s.on = inView(s.c); if (!s.on) return;
-    const [a, b] = split(s), d = path(a), look = {fill:'none', 'stroke-width':5, 'stroke-linejoin':'round'};
-    s.path = svgEl('g'); s.path.append(svgEl('path', {...look, d, stroke:colour(s.c), 'stroke-linecap':'round'}));
-    if (b.length) s.path.append(svgEl('path', {...look, d:path(b), stroke:colour(s.c), 'stroke-dasharray':'9 6'}));
+    const d = path(split(s)[0]);
+    s.path = two(s, '9 6', {stroke:colour(s.c), 'stroke-width':5});
     s.head = svgEl('circle', {r:8, fill:colour(s.c), stroke:'var(--card)', 'stroke-width':3});
     g.append(svgEl('path', {d, fill:'none', stroke:'var(--card)', 'stroke-width':9, 'stroke-linejoin':'round'}), s.path); heads.append(s.head); });
   const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map((s, k) => { const i = endOf(s.c), late = i > n / 2,   // one label per row; late ones sit left of their line
     t = text(X(i) + (late ? -7 : 7), T + 13 + 18 * k, `${small ? s.name.slice(-4) : s.name}: investments end`, late ? 'end' : 'start', 'e'); return {i, t}; });
-  const pickPath = svgEl('path', {fill:'none', stroke:'var(--ink)', 'stroke-width':3, 'stroke-linejoin':'round'}), pickHead = svgEl('circle', {r:6, fill:'var(--ink)', stroke:'var(--card)', 'stroke-width':2});
+  const pickPath = svgEl('g'), pickHead = svgEl('circle', {r:6, fill:'var(--ink)', stroke:'var(--card)', 'stroke-width':2});
   g.append(pickPath); heads.append(pickHead);
   const over = D.items.filter(s => s.on).reduce((t, s) => t + s.pts.filter(p => p[1] > top).length, 0);
-  G = {...D, ends, X, Y, W, L, R, n, top, cut, path, pickPath, pickHead, over};
+  G = {...D, ends, two, X, Y, W, L, R, n, top, cut, pickPath, pickHead, over};
   words(); frame();
 }
 /* Everything that moves. Called on each step of the animation. */
@@ -102,7 +105,7 @@ function frame(){
   G.items.forEach(s => { if (!s.on) return; put(s, s.head); s.path.setAttribute('opacity', one ? .1 : fam ? .24 : .5); s.head.setAttribute('opacity', one ? .2 : fam ? .55 : .8); });
   G.avg.forEach(s => { if (s.on) put(s, s.head); });
   const shown = one && one.on ? 1 : 0; G.pickPath.setAttribute('opacity', shown); G.pickHead.setAttribute('opacity', shown);
-  if (shown){ if (G.pickOf !== picked){ G.pickOf = picked; G.pickPath.setAttribute('d', G.path(one.pts)); } put(one, G.pickHead); }
+  if (shown){ if (G.pickOf !== picked){ G.pickOf = picked; G.pickPath.replaceChildren(G.two(one, '7 5', {stroke:'var(--ink)', 'stroke-width':3})); } put(one, G.pickHead); }
   const i = Math.floor(t + 1e-6);
   G.ends.forEach(e => e.t.setAttribute('opacity', e.i <= t ? 1 : 0));
   EV.forEach(e => { if (!e.dot) return; const seen = e.i <= t; e.dot.setAttribute('opacity', seen ? 1 : .25); e.line.setAttribute('opacity', seen ? 1 : .3); e.dot.setAttribute('r', e.i === i ? 8 : 5); });
@@ -116,7 +119,7 @@ function words(){
   $('sub').textContent = `${fam ? M.sub : 'On average, ' + M.sub[0].toLowerCase() + M.sub.slice(1)}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
   const entry = (attrs, t) => { const e = el('span'); e.append(el('i', attrs), document.createTextNode(t)); return e; };
   $('key').replaceChildren(...cs.flatMap(s => [entry({class:'l', style:`background:${colour(s.c)}`}, s.name),
-    ...(endOf(s.c) == null ? [] : [entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, average after investments end`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
+    ...(endOf(s.c) == null ? [] : [entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, after investments end`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
   // one row for each year of joining; box() fades the amounts in and out
   $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); s.mark = el('i', {style:`background:${colour(s.c)}`}); a.append(s.mark, document.createTextNode(s.name));
     s.amount = el('b'); s.under = el('small'); d.append(a, s.amount, s.under); return d; }));
