@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cii.css?v=4">
-<link rel="stylesheet" href="pages.css?v=2">
+<link rel="stylesheet" href="pages.css?v=3">
 </head>
 <body class="viz-root">
 <div class="band"><div class="in">
@@ -54,7 +54,8 @@
 <div class="card"><h2>In families' own words</h2><p class="sub" style="margin-bottom:0">One short family story each quarter will go here, chosen by the Malawi team and shared with the family's consent.</p></div>
  <div class="card gap"><h2>What we can't say yet</h2><ul><li>Who helps families, beyond CII. Few filled in that part of the journal.</li><li>What families did about their goals. Most answers just say "we are saving money".</li><li>Why families are healthy or not. Nearly every answer says "we are all in good health".</li><li>Anything about goals or reasons after April 2025, until new journals arrive.</li></ul></div>
 </section>
-<section class="card all" id="all" aria-label="Every number">
+<p class="more-row"><button class="btn" id="allBtn" aria-expanded="false" aria-controls="all">See all the numbers</button><a class="link" href="timeline.html">See the timeline</a></p>
+<section class="card all" id="all" aria-label="Every number" hidden>
  <h2>Every number</h2><p class="sub">Pick a measure to see it month by month, for each round of families or each group.</p>
  <div class="filters"><label>Measure<select id="aInd"></select></label><label>Families<select id="aWho"></select></label></div>
  <div id="money"></div>
@@ -66,7 +67,7 @@
 <p class="banner" id="warn" hidden></p>
 <footer id="foot"></footer>
 </main>
-<script src="cii-core.js?v=4"></script>
-<script src="pages.js?v=3"></script>
+<script src="cii-core.js?v=5"></script>
+<script src="pages.js?v=4"></script>
 </body>
 </html>

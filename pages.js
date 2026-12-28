@@ -148,7 +148,12 @@ function buildPickers(p){
   $('aInd').replaceChildren(...p.inds.map(k => el('option', {value:k}, indOf(k).label))); $('aInd').value = all.ind[p.id];
   $('aWho').replaceChildren(el('option', {value:'rounds'}, 'Each round of families'), ...cohorts().map(c => el('option', {value:c}, `Groups that ${roundName(c).toLowerCase()}`))); $('aWho').value = all.who;
 }
+function openAll(open){
+  $('all').hidden = !open; $('allBtn').setAttribute('aria-expanded', String(open)); $('allBtn').textContent = open ? 'Hide the numbers' : 'See all the numbers';
+  if (open) renderAll();
+}
 function renderAll(){
+  if ($('all').hidden) return;   // a chart needs its width, so draw it once it shows
   const p = pageNow(), ind = indOf(all.ind[p.id]), rows = settledByCohort();
   const sets = all.who === 'rounds' ? cohorts().map(c => ({name:roundName(c), color:cVar(c), rows:rows.filter(r => r.cohort === c)})) : groupsOf(+all.who).map((g, i) => ({name:g, color:COLORS[i % 4], rows:rows.filter(r => r.group_name === g)}));
   q1('.all .moneybar').hidden = ind.unit !== 'MWK';
@@ -191,7 +196,8 @@ function notes(){
     'Where a page says Feb to Apr 2025, it uses individual family journals, which end there. Money is adjusted with the national consumer price index; a few months are estimated. These are totals for groups of families, without names. Families were not chosen at random, so changes are not proof that CII caused them.';
 }
 document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[pageNow().id] = e.target.value; else if (e.target.id === 'aWho') all.who = e.target.value; else return; renderAll(); });
-document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
-window.addEventListener('hashchange', () => { go(); scrollTo(0, 0); });
+document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
+window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go(); });
+Promise.all([load(), fetch('data/family-findings.json').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+  if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure

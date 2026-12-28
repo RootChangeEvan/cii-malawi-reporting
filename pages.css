@@ -47,7 +47,8 @@ footer{font-size:14px;color:var(--ink2);padding-bottom:40px}
 @media(max-width:760px){.pages{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 26px}.pages a{padding:10px 13px}.g,.who,.w>.sets{grid-template-columns:minmax(0,1fr)}.card{padding:18px 16px;border-radius:20px}
 .db .r{grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:5px 0}.db .t{grid-column:1/-1;grid-row:2}.bars div.r{grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 2.8em}}
 
-/* every number */
+/* every number: closed until asked for */
+.more-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin:6px 0 24px}
 .all .filters{margin:14px 0 6px}.all .chart-wrap{margin-top:8px}.all svg{overflow:hidden}.all .moneybar{margin:12px 0 0}.all .moneybar .seg{background:var(--wash)}
 .all table{font-size:14px}.all td:first-child{position:sticky;left:0;background:var(--card)}.all .scroll{max-height:460px;overflow:auto}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px}.top a{color:#fff;font-weight:600;font-size:15px;padding:10px 0}
