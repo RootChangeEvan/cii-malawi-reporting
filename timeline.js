@@ -12,7 +12,7 @@ const MEASURES = {
 };
 const STEP = 900, EVENT_STEP = 2800, FADE = 450;   // milliseconds a month stays up; longer when something happened
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
-const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, after:'colour', playing:false};
+const S = {measure:'savings', view:'groups', who:'all', money:'real', t:0, one:null, hover:null, after:'dash', playing:false};
 /* Families whose investments have ended get a different line from that month on.
    Their last investment came in month 13 after joining (June 2024 for cohort 1). */
 const ENDED = [1];
@@ -87,7 +87,7 @@ function build(){
     if (b.length) s.path.append(svgEl('path', {...look, d:path(b), ...(tint ? {stroke:LATER, 'stroke-linecap':'round'} : {stroke:colour(s.c), 'stroke-dasharray':'9 6'})}));
     s.head = svgEl('circle', {r:8, fill:colour(s.c), stroke:'var(--card)', 'stroke-width':3});
     g.append(svgEl('path', {d, fill:'none', stroke:'var(--card)', 'stroke-width':9, 'stroke-linejoin':'round'}), s.path); heads.append(s.head); });
-  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map(s => { const i = endOf(s.c), t = text(X(i) + 7, T + 13, small ? 'Last investment' : `${s.name}: last investment`, 'start', 'e'); return {i, t}; });
+  const ends = D.avg.filter(s => s.on && endOf(s.c) != null).map(s => { const i = endOf(s.c), t = text(X(i) + 7, T + 13, small ? 'Investments end' : `${s.name}: investments end`, 'start', 'e'); return {i, t}; });
   const pickPath = svgEl('path', {fill:'none', stroke:'var(--ink)', 'stroke-width':3, 'stroke-linejoin':'round'}), pickHead = svgEl('circle', {r:6, fill:'var(--ink)', stroke:'var(--card)', 'stroke-width':2});
   g.append(pickPath); heads.append(pickHead);
   const over = D.items.filter(s => s.on).reduce((t, s) => t + s.pts.filter(p => p[1] > top).length, 0);
@@ -118,7 +118,7 @@ function words(){
   $('sub').textContent = `${fam ? M.sub : 'On average, ' + M.sub[0].toLowerCase() + M.sub.slice(1)}. ${S.money === 'real' ? `In ${mLabel(MONEY.base)} prices, so months compare fairly.` : 'Kwacha as reported, not adjusted for rising prices.'}`;
   const entry = (attrs, t) => { const e = el('span'); e.append(el('i', attrs), document.createTextNode(t)); return e; };
   $('key').replaceChildren(...cs.flatMap(s => [entry({class:'l', style:`background:${colour(s.c)}`}, s.name),
-    ...(endOf(s.c) == null ? [] : [S.after === 'colour' ? entry({class:'l', style:`background:${LATER}`}, `${s.name}, after the last investment`) : entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, average after the last investment`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
+    ...(endOf(s.c) == null ? [] : [S.after === 'colour' ? entry({class:'l', style:`background:${LATER}`}, `${s.name}, after investments end`) : entry({class:'l dash', style:`--dash:${colour(s.c)}`}, `${s.name}, average after investments end`)])]), el('span', {}, `Thick line: average. Thin lines: each ${fam ? 'family' : 'group'}.`));
   // one row for each year of joining; box() fades the amounts in and out
   $('now').replaceChildren(...cs.map(s => { const d = el('div', {class:'f'}), a = el('span'); s.mark = el('i', {style:`background:${colour(s.c)}`}); a.append(s.mark, document.createTextNode(s.name));
     s.amount = el('b'); s.under = el('small'); d.append(a, s.amount, s.under); return d; }));
@@ -185,9 +185,9 @@ $('pick').addEventListener('click', e => { const b = e.target.closest('button');
   segs(); build(); document.querySelector(`[data-k=${k}][data-v="${v}"]`).focus(); });
 /* While the two versions are being compared (private preview only). */
 function compare(){
-  if (!FAM) return; const seg = el('div', {class:'seg', role:'group', 'aria-label':'After the last investment'});
-  [['colour', 'Color change'], ['dash', 'Dashed line']].forEach(([v, t]) => seg.append(el('button', {type:'button', 'data-v':v, 'aria-pressed':String(S.after === v), ...(S.after === v ? {class:'on'} : {})}, t)));
-  $('after').replaceChildren(el('span', {}, 'After the last investment:'), seg);
+  if (!FAM) return; const seg = el('div', {class:'seg', role:'group', 'aria-label':'After investments end'});
+  [['dash', 'Dashed line'], ['colour', 'Color change']].forEach(([v, t]) => seg.append(el('button', {type:'button', 'data-v':v, 'aria-pressed':String(S.after === v), ...(S.after === v ? {class:'on'} : {})}, t)));
+  $('after').replaceChildren(el('span', {}, 'After investments end:'), seg);
 }
 $('after').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.after = b.dataset.v; compare(); build(); $('after').querySelector('.on').focus(); });
 $('play').addEventListener('click', () => { if (S.playing) return stop(); if (innerWidth <= 860) document.querySelector('.playrow').scrollIntoView({behavior:CALM.matches ? 'auto' : 'smooth', block:'start'}); play(); });
