@@ -38,7 +38,7 @@ Still to do:
 
 ## Dashboard pages
 - `dashboard.html` holds four pages, one per tab: Savings, Income, Debt and Family life (`#savings`, `#income`, `#debt`, `#life`). It replaced the separate Overview and Analysis pages; `overview.html` now only sends people there, and old links such as `dashboard.html?ind=debt_burden` open the right tab.
-- Every page has the same order: one finding, one main chart, supporting charts, group by group, "What we can't say yet", then "Every number" (any measure by month, for each round or group, a table and a CSV download), closed until someone presses "See all the numbers". An `?ind=` link opens it.
+- Every page has the same order: one finding, one main chart, supporting charts, group by group, then "Every number" (any measure by month, for each round or group, a table and a CSV download), closed until someone presses "See all the numbers". An `?ind=` link opens it.
 - `pages.js` and `pages.css` are the code and extra styles for these pages.
 - `cii-core.js` and `cii.css` are shared by these pages and Explore the Evidence. When either changes, raise the `?v=` number where the pages load it, so nobody gets a new page with an old stylesheet.
 - Look: dark green `#06402b` and yellow `#ffc93c`, rounded cards, Figtree (kept in `fonts/`, open licence, so no outside font service is used). The form uses the phone's own font to stay light. Its styles are inside `index.html`.
