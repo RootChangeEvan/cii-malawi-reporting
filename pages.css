@@ -40,7 +40,6 @@ svg{display:block;width:100%;overflow:visible}svg text{font-family:inherit;font-
 .db .t i{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bar)}.db .t i.a{background:var(--card);border:2px solid var(--ink2)}
 .db .v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink2);text-align:right;white-space:nowrap}.db .v b{color:var(--ink);font-size:15px}
 .db h3{font-size:14px;color:var(--ink2);font-weight:600;margin-top:10px}
-.gap{background:none;border:2px dashed var(--axis)}.gap ul{margin:10px 0 0;padding-left:20px;max-width:80ch}.gap li{margin-bottom:8px}
 footer{font-size:14px;color:var(--ink2);padding-bottom:40px}
 @media(max-width:760px){.pages{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 26px}.pages a{padding:10px 13px}.g,.who,.w>.sets{grid-template-columns:minmax(0,1fr)}.card{padding:18px 16px;border-radius:20px}
 .db .r{grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:5px 0}.db .t{grid-column:1/-1;grid-row:2}.bars div.r{grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 2.8em}}
