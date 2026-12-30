@@ -1,8 +1,9 @@
 /* The four pages: Savings, Income, Debt and Family life (dashboard.html).
    Lines, group comparisons and "Every number" are worked out from the group
    figures (cii-core.js), so new journals update them. Family-by-family counts
-   come from data/family-findings.json, which ends in April 2025; the headlines
-   use those counts and say which months they cover. */
+   come from data/family-findings.json, which ends in April 2025. The headlines
+   use that file too, plus its group report averages to Aug 2025, and say which
+   months they cover. They don't change by themselves: check them against new data. */
 const q1 = (s, r = document) => r.querySelector(s), qa = (s, r = document) => [...r.querySelectorAll(s)];
 const roundName = c => 'Joined ' + ROWS.find(r => r.cohort === +c).month.slice(0, 4);
 const cVar = c => `var(--c${(c - 1) % 4 + 1})`;
@@ -14,15 +15,15 @@ function inReal(fn){ const keep = MONEY.mode; MONEY.mode = 'real'; try { return 
 const val = (rows, k) => combine(rows, indOf(k));
 const savingsRate = rows => { const s = val(rows, 'avg_savings'), i = val(rows, 'avg_income'); return s == null || !i ? null : 100 * s / i; };
 
-const PAGES = () => { const p = F.pooled; return [
-  {id:'savings', name:'Savings', head:'Families save about a third of what they earn',
-   text:`They saved ${p.savings_rate[0]}% of their income in their first three months in CII, and ${p.savings_rate[1]}% in Feb to Apr 2025. Almost every family now saves every month.`, inds:['avg_savings','pct_saving']},
-  {id:'income', name:'Income', head:'Average income rose, but not for every family',
-   text:`Of 100 families who joined in 2023 and 2024, ${p.income_more} were earning more by Feb to Apr 2025, ${p.income_same} about the same and ${p.income_less} less, after inflation.`, inds:['avg_income','inc_informal_bus','inc_informal_emp','biz_people']},
-  {id:'debt', name:'Debt', head:'Most families borrow, and a quarter owe a lot',
-   text:`${p.over_month[1]} of 100 families owed more than they earn in a month in Feb to Apr 2025, up from ${p.over_month[0]} when they joined.`, inds:['debt_burden','pct_debt','pct_debt_over','avg_debt']},
-  {id:'life', name:'Family life', head:'Life feels better, but income still feels short',
-   text:`Scores for health, housing and family time all rose. Yet only ${p.enough[1]}% of journals in Feb to Apr 2025 said income covers the family\u2019s needs.`, inds:['income_satisfaction','sat_quality_time','sat_health','sat_housing','sat_school','sat_grades','avg_household_size']},
+const PAGES = () => { const p = F.pooled, r = F.pooled_reports, k = v => v.toLocaleString('en-US'); return [
+  {id:'savings', name:'Savings', head:'Families now save twice as much each month',
+   text:`Families who joined in 2023 and 2024 saved MK ${k(r.savings[0])} a month in their first three months, and MK ${k(r.savings[1])} in May to Aug 2025, after inflation. That is ${r.savings_rate[1]}% of their income, up from ${r.savings_rate[0]}%.`, inds:['avg_savings','pct_saving']},
+  {id:'income', name:'Income', head:'Average family income is up by half',
+   text:`It rose from MK ${k(r.income[0])} to MK ${k(r.income[1])} a month by May to Aug 2025, after inflation, for families who joined in 2023 and 2024. Not every family gained: ${p.income_less} of 100 were earning less by Feb to Apr 2025. New income questions from May 2024 may explain some of the 2023 families\u2019 rise.`, inds:['avg_income','inc_informal_bus','inc_informal_emp','biz_people']},
+  {id:'debt', name:'Debt', head:'Debt is a lighter load, as incomes grew faster',
+   text:`What families owe went from ${r.debt_burden[0]}% to ${r.debt_burden[1]}% of a month\u2019s income by May to Aug 2025, for those who joined in 2023 and 2024. But some owe a lot: ${p.over_month[1]} of 100 families owed more than a month\u2019s income in Feb to Apr 2025, up from ${p.over_month[0]} when they joined.`, inds:['debt_burden','pct_debt','pct_debt_over','avg_debt']},
+  {id:'life', name:'Family life', head:'Families rate every part of life better than when they joined',
+   text:`Average scores for family time, health, housing, school, grades and income all rose by early 2025. Money is still tight: ${p.enough[1]}% of journals in Feb to Apr 2025 said income covers the family\u2019s needs, up from ${p.enough[0]}% at the start.`, inds:['income_satisfaction','sat_quality_time','sat_health','sat_housing','sat_school','sat_grades','avg_household_size']},
 ]; };
 /* Old links: dashboard.html?ind=debt_burden opens the page that holds that measure. */
 function pageNow(){
@@ -223,5 +224,5 @@ document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[p
 document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json?v=5').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+Promise.all([load(), fetch('data/family-findings.json?v=6').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
   if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure
