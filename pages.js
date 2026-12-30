@@ -15,13 +15,13 @@ const val = (rows, k) => combine(rows, indOf(k));
 const savingsRate = rows => { const s = val(rows, 'avg_savings'), i = val(rows, 'avg_income'); return s == null || !i ? null : 100 * s / i; };
 
 const PAGES = () => { const p = F.pooled; return [
-  {id:'savings', name:'Savings', tab:`${p.savings_rate[1]}% of income saved, was ${p.savings_rate[0]}%`, head:'Families save about a third of what they earn',
+  {id:'savings', name:'Savings', head:'Families save about a third of what they earn',
    text:`They saved ${p.savings_rate[0]}% of their income in their first three months in CII, and ${p.savings_rate[1]}% in Feb to Apr 2025. Almost every family now saves every month.`, inds:['avg_savings','pct_saving']},
-  {id:'income', name:'Income', tab:`${p.income_more} of 100 families earn more`, head:'Average income rose, but not for every family',
+  {id:'income', name:'Income', head:'Average income rose, but not for every family',
    text:`Of 100 families who joined in 2023 and 2024, ${p.income_more} were earning more by Feb to Apr 2025, ${p.income_same} about the same and ${p.income_less} less, after inflation.`, inds:['avg_income','inc_informal_bus','inc_informal_emp','biz_people']},
-  {id:'debt', name:'Debt', tab:`${p.over_month[1]} of 100 owe over a month\u2019s income`, head:'Most families borrow, and a quarter owe a lot',
+  {id:'debt', name:'Debt', head:'Most families borrow, and a quarter owe a lot',
    text:`${p.over_month[1]} of 100 families owed more than they earn in a month in Feb to Apr 2025, up from ${p.over_month[0]} when they joined.`, inds:['debt_burden','pct_debt','pct_debt_over','avg_debt']},
-  {id:'life', name:'Family life', tab:`${p.enough[1]}% say income covers their needs`, head:'Life feels better, but income still feels short',
+  {id:'life', name:'Family life', head:'Life feels better, but income still feels short',
    text:`Scores for health, housing and family time all rose. Yet only ${p.enough[1]}% of journals in Feb to Apr 2025 said income covers the family\u2019s needs.`, inds:['income_satisfaction','sat_quality_time','sat_health','sat_housing','sat_school','sat_grades','avg_household_size']},
 ]; };
 /* Old links: dashboard.html?ind=debt_burden opens the page that holds that measure. */
@@ -204,7 +204,7 @@ function downloadCsv(){
 /* ---------------------------------------------------------------- page */
 function go(){
   const p = pageNow();
-  $('nav').replaceChildren(...PAGES().map(x => { const a = el('a', {href:'#' + x.id}); if (x.id === p.id) a.setAttribute('aria-current', 'page'); a.append(el('b', {}, x.name), el('span', {}, x.tab)); return a; }));
+  $('nav').replaceChildren(...PAGES().map(x => { const a = el('a', {href:'#' + x.id}); if (x.id === p.id) a.setAttribute('aria-current', 'page'); a.textContent = x.name; return a; }));
   qa('main > section[id]').forEach(s => { if (s.id !== 'all') s.hidden = s.id !== p.id; });
   $('h').textContent = p.head; $('l').textContent = p.text;
   buildPickers(p); draw();
