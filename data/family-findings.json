@@ -186,25 +186,40 @@
    ]
   }
  },
- "growth_links_note": "Each row: factor, % of the differences in income growth linked to it after allowing for starting income, % expected by luck (families shuffled within their cohort), clear link or not. Shares overlap and must not be added.",
+ "growth_start_note": "Starting income: % of ALL the differences in income growth linked to it, luck (null: not tested), clear link or not, direction, short note. Not the same base as growth_links, so never rank or add the two.",
+ "growth_start": [
+  "Higher starting income",
+  25,
+  null,
+  true,
+  "down",
+  "Grew less"
+ ],
+ "growth_links_note": "Each row: factor, % of the differences in income growth linked to it after allowing for starting income, % expected by luck (families shuffled within their cohort), clear link or not. Clear links also have a direction (up: grew more, down: grew less, mixed) and a short note. Weak links get no direction on purpose. Shares overlap and must not be added.",
  "growth_links": [
   [
    "The family's group",
    22,
    6,
-   true
+   true,
+   "mixed",
+   "Varies by group"
   ],
   [
    "Gaining or losing an earner",
    19,
    1,
-   true
+   true,
+   "up",
+   "Gained: grew more"
   ],
   [
    "Keeping a business going",
    12,
    1,
-   true
+   true,
+   "up",
+   "Grew more"
   ],
   [
    "Use of first investment",

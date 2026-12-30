@@ -49,6 +49,8 @@ footer{font-size:14px;color:var(--ink2);padding-bottom:40px}
 
 .links-to{display:grid;gap:9px}.links-to .r{display:grid;grid-template-columns:11.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:15px;line-height:1.25}.links-to b{text-align:right;font-variant-numeric:tabular-nums}
 .links-to .t{position:relative;display:block;height:20px}.links-to .t i{display:block;height:100%;border-radius:0 5px 5px 0}.links-to .t s{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:var(--c2);box-shadow:0 0 0 1px var(--card)}
+.links-to h3{font-size:14px;font-weight:600;color:var(--ink2)}.links-to .r+h3{margin-top:10px}
+.links-to .dir{display:block;font-size:14px;color:var(--ink2)}.links-to .dir i{font-style:normal;margin-right:5px}.key.dirs b{margin-right:6px}.up{color:var(--bar)}.down{color:var(--down)}.mixed{color:var(--ink2)}
 .key i.k{width:3px;height:16px;border-radius:2px;background:var(--c2);vertical-align:-3px}
 @media(max-width:760px){.links-to .r{grid-template-columns:9em minmax(0,1fr) 2.4em}}
 

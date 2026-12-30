@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cii.css?v=4">
-<link rel="stylesheet" href="pages.css?v=6">
+<link rel="stylesheet" href="pages.css?v=7">
 </head>
 <body class="viz-root">
 <div class="band"><div class="in">
@@ -30,12 +30,12 @@
 <section id="income" hidden>
  <div class="card"><h2>What happened to each family's income</h2><p class="sub">Each dot is one family. First three months in CII compared with Feb to Apr 2025, after inflation. "About the same" means within 10%. Hover over or tap a dot for the change.</p><div class="key"><span><i style="background:var(--bar)"></i>Earning more</span><span><i style="background:var(--pale)"></i>About the same</span><span><i style="background:var(--down)"></i>Earning less</span></div><div class="who" id="who"></div><p class="note">The biggest rises are mostly families who started with very little.</p></div>
  <div class="card"><h2>Average income since joining</h2><p class="sub">Thousand kwacha a month in <span data-base>Aug 2025</span> prices, lined up by months since joining.</p><div class="key" data-ck></div><svg data-line="income" role="img" aria-label="Average income by month since joining"></svg><div class="read" aria-live="polite"></div></div>
- <div class="g"><div class="col"><div class="card"><h2>Income growth was tied to the group, more earners and a steady business</h2><p class="sub">Share of the differences in families' income growth linked to each factor, after allowing for starting income. 100 families, to Apr 2025.</p><div class="key"><span><i style="background:var(--bar)"></i>Clear link</span><span><i style="background:var(--pale)"></i>Weak or no link</span><span><i class="k"></i>What luck alone would give</span></div><div class="links-to" id="growth"></div><p class="note">Links, not causes. They overlap, so don't add them up.</p></div>
+ <div class="g"><div class="col"><div class="card"><h2>Income growth was tied to the group, more earners and a steady business</h2><p class="sub">How much of the differences in families' income growth goes with each factor. 100 families, to Apr 2025.</p><div class="key"><span><i style="background:var(--bar)"></i>Clear link</span><span><i style="background:var(--pale)"></i>Weak or no link</span><span><i class="k"></i>What luck alone would give</span></div><div class="key dirs"><span><b class="up">▲</b>Faster growth</span><span><b class="down">▼</b>Slower growth</span><span><b class="mixed">◆</b>Varies</span></div><div class="links-to" id="growth"></div><p class="note">Links, not causes. They overlap, so don't add them up. Luck was not tested for starting income.</p></div>
 <div class="card"><h2>What the businesses are</h2><p class="sub">Share of the 835 business entries in journals, May 2024 to Apr 2025.</p><div class="bars" data-bars="types"></div></div></div>
 <div class="col"><div class="card"><h2>Families with a business earn more</h2><p class="sub">The middle family's monthly income, Feb to Apr 2025, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="bars" data-bars="biz"></div><p class="note">We can't tell which came first, the business or the higher income. The two-business figure covers only 23 journals from the families who joined in 2023.</p></div>
 <div class="card"><h2><span data-t="inc"></span></h2><p class="sub">Average monthly income, first three months and latest three, thousand kwacha in <span data-base>Aug 2025</span> prices.</p><div class="db" data-db="ginc"></div><p class="note">Tadala's income jumped unusually in June 2025.</p></div></div></div>
  
- <div class="card gap"><h2>What we can't say yet</h2><ul><li>Whether families count CII's $25 a month as income.</li><li>Whether more earners or a steady business make income grow. Family income adds up what each person earns, so part of the earner link is automatic.</li><li>What explains the other 60% or so of the differences in growth.</li><li>What each kind of business earns. Most entries leave the amount blank.</li><li>How incomes are spread after April 2025, when only group averages are available.</li><li>How much of the rise in the first families' income comes from the new income questions used from May 2024.</li></ul></div>
+ <div class="card gap"><h2>What we can't say yet</h2><ul><li>Whether families count CII's $25 a month as income.</li><li>Whether more earners or a steady business make income grow. Family income adds up what each person earns, so part of the earner link is automatic.</li><li>What explains the other 60% or so of the differences left after starting income.</li><li>How much of the starting income link is real. Part of it is normal monthly ups and downs.</li><li>What each kind of business earns. Most entries leave the amount blank.</li><li>How incomes are spread after April 2025, when only group averages are available.</li><li>How much of the rise in the first families' income comes from the new income questions used from May 2024.</li></ul></div>
 </section>
 
 <section id="debt" hidden>
@@ -68,6 +68,6 @@
 <footer id="foot"></footer>
 </main>
 <script src="cii-core.js?v=5"></script>
-<script src="pages.js?v=7"></script>
+<script src="pages.js?v=8"></script>
 </body>
 </html>
