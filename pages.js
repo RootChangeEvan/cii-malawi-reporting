@@ -133,11 +133,15 @@ function buildCards(){
   const bars = { payout:[[{rows:F.payout_use}], '%'], types:[[{rows:F.business_types}], '%'], goals:[[{rows:F.goals}], '%'], inv:[[{rows:F.first_investment}], '%'],
     biz:[fromFile(F.business_income).map(s => ({c:s.c, rows:money(s.rows)})), 'K'] };
   qa('[data-bars]').forEach(e => barList(e, ...bars[e.dataset.bars]));
-  // the thin mark is what shuffled families would show
-  const top = Math.max(...F.growth_links.map(r => r[1])) * 1.04, at = v => (100 * v / top).toFixed(1) + '%';
-  $('growth').replaceChildren(...F.growth_links.map(([name, share, luck, clear]) => { const r = el('div', {class:'r'}), t = el('span', {class:'t', role:'img', 'aria-label':`${share}%, against ${luck}% by luck`});
-    t.append(el('i', {style:`width:${at(share)};background:var(--${clear ? 'bar' : 'pale'})`}), el('s', {style:`left:${at(luck)}`}));
-    r.append(el('span', {}, name), t, el('b', {'aria-hidden':'true'}, share + '%')); return r; }));
+  // The thin mark is what shuffled families would show. Starting income is a share of all the
+  // differences and the rest are shares of what is left, so each part has its own heading.
+  const top = Math.max(F.growth_start[1], ...F.growth_links.map(r => r[1])) * 1.04, at = v => (100 * v / top).toFixed(1) + '%', ARROW = {up:'▲', down:'▼', mixed:'◆'};
+  const link = ([name, share, luck, clear, dir, note]) => {
+    const r = el('div', {class:'r'}), n = el('span', {}, name), t = el('span', {class:'t', role:'img', 'aria-label':`${share}%` + (luck == null ? '' : `, against ${luck}% by luck`)});
+    if (dir) { const d = el('span', {class:'dir'}); d.append(el('i', {class:dir, 'aria-hidden':'true'}, ARROW[dir]), document.createTextNode(note)); n.append(d); }
+    t.append(el('i', {style:`width:${at(share)};background:var(--${clear ? 'bar' : 'pale'})`})); if (luck != null) t.append(el('s', {style:`left:${at(luck)}`}));
+    r.append(n, t, el('b', {'aria-hidden':'true'}, share + '%')); return r; };
+  $('growth').replaceChildren(el('h3', {}, 'Share of all the differences'), link(F.growth_start), el('h3', {}, "Share of what's left after starting income"), ...F.growth_links.map(link));
   // titles that depend on how many groups moved
   const count = sets => { const r = sets.flatMap(s => s.rows); return {n:r.length, up:r.filter(x => x[2] > x[1]).length, down:r.filter(x => Math.round(x[2]) < Math.round(x[1])).length}; };
   const title = (o, verb) => o.up === o.n ? `Every group ${verb} more than when it started` : `${NUM[o.up] ?? o.up} of ${(NUM[o.n] ?? String(o.n)).toLowerCase()} groups ${verb.replace(/s$/, '')} more than when they started`;
@@ -219,5 +223,5 @@ document.addEventListener('change', e => { if (e.target.id === 'aInd') all.ind[p
 document.addEventListener('click', e => { if (e.target.id === 'csv') downloadCsv(); else if (e.target.id === 'allBtn') openAll($('all').hidden); else if (e.target.id === 'aToggle'){ const t = $('aTable'); t.hidden = !t.hidden; e.target.setAttribute('aria-expanded', String(!t.hidden)); e.target.textContent = t.hidden ? 'Show the numbers as a table' : 'Hide the table'; } });
 window.addEventListener('hashchange', () => { openAll(false); go(); scrollTo(0, 0); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
-Promise.all([load(), fetch('data/family-findings.json?v=4').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
+Promise.all([load(), fetch('data/family-findings.json?v=5').then(r => r.json()).then(d => F = d)]).then(() => { moneyBar($('money'), renderAll); buildLines(); buildCards(); notes(); go();
   if (IND.some(i => i.k === new URLSearchParams(location.search).get('ind'))) openAll(true); });   // old links ask for one measure
