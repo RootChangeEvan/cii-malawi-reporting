@@ -18,6 +18,25 @@
    15
   ]
  },
+ "pooled_reports_note": "From the group reports, not the journals: families who joined in 2023 and 2024 together, weighted by families. Each cohort's first three months, then its latest three (May to Jul 2025 and Jun to Aug 2025). savings and income are kwacha a month in Aug 2025 prices, to the nearest 100; the rest are % of a month's income.",
+ "pooled_reports": {
+  "savings": [
+   10600,
+   22800
+  ],
+  "savings_rate": [
+   23,
+   33
+  ],
+  "income": [
+   45700,
+   70100
+  ],
+  "debt_burden": [
+   60,
+   49
+  ]
+ },
  "nothing_saved": {
   "1": [
    42,
