@@ -165,7 +165,7 @@ th:first-child,td:first-child{text-align:left} td{white-space:nowrap}
 /* Explore the Evidence */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #app{display:grid;grid-template-columns:310px minmax(0,1fr);gap:0 24px;align-items:start}
-.starters{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
+.starters{position:sticky;top:var(--side-top,16px)}   /* full height, never cut off; explore.html sets --side-top when it is taller than the window */
 #app:not(.talking) .askbox{background:var(--surface-1);border-radius:24px;padding:24px}
 #app:not(.talking) .askbar{position:static;background:none}
 .explore .ins-top .note{margin:0} .explore .tag.g{display:inline-block;margin:0} .explore .fig svg{overflow:hidden}
@@ -199,7 +199,7 @@ textarea{font:inherit;font-weight:400;font-size:16px;width:100%;border:1px solid
 
 @media (max-width:860px){
   /* phones: the question box first, then the starters until a conversation begins */
-  #app{grid-template-columns:minmax(0,1fr)} .starters{order:1;position:static;max-height:none;margin-top:20px}
+  #app{grid-template-columns:minmax(0,1fr)} .starters{order:1;position:static;margin-top:20px}
   #app.talking .starters,#app.logging .starters{display:none}
   #app:not(.talking) .askbox{padding:18px 16px;border-radius:20px}
   .stripcard{display:none} .phoneonly{display:block}

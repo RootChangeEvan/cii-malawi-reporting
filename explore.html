@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=5">
+<link rel="stylesheet" href="cii.css?v=6">
 <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
@@ -262,6 +262,11 @@ document.addEventListener('submit', e => {
 $('q').addEventListener('input', grow);
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); ask($('q').value); } });
 $('logFilter').addEventListener('change', renderLog);
+{
+  // A sidebar taller than the window scrolls with the page until its last question shows, then stays put.
+  const side = document.querySelector('.starters'), fit = () => side.style.setProperty('--side-top', Math.min(16, innerHeight - side.offsetHeight - 16) + 'px');
+  new ResizeObserver(fit).observe(side); window.addEventListener('resize', fit);
+}
 {
   const starter = q => el('button', {type:'button', class:'starter', 'data-q':q}, q);
   STARTERS.forEach(([t, qs]) => { const g = el('div', {class:'sgroup'}); g.append(el('h3', {}, t), ...qs.map(starter)); $('starters').append(g); });
