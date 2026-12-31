@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=8">
+<link rel="stylesheet" href="cii.css?v=9">
 <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
@@ -161,6 +161,7 @@ function figure(f){
 /* ------------------------------------------------------------- insights */
 const TAGS = {New:'new', Lead:'', Confirmed:'g', Revised:'', Dropped:'n'};
 const PARTS = [['question', 'Question'], ['found', 'What we found'], ['evidence', 'Evidence'], ['would_change', 'What would confirm or change it']];
+const dayText = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
 function insightCard(i){
   const c = el('article', {class:'ins', 'data-no':i.no}), h = el('div', {class:'ins-top'});
   h.append(el('span', {class:'tag ' + TAGS[i.status]}, i.status === 'New' ? 'New, please check' : i.status), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${i.status === 'New' ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
@@ -169,8 +170,10 @@ function insightCard(i){
   const body = el(i.status === 'New' ? 'div' : 'details', {class: i.status === 'New' ? '' : 'more'}); if (i.status !== 'New') body.append(el('summary', {}, 'Read the details'));
   const dl = el('dl'); PARTS.forEach(([k, lab]) => dl.append(el('dt', {}, lab), el('dd', {}, i[k])));
   if (i.linked.length){ const dd = el('dd'); i.linked.forEach((n, k) => { if (k) dd.append(', '); inline(dd, 'insight ' + n); }); dl.append(el('dt', {}, 'Linked'), dd); }
-  i.notes.forEach(n => dl.append(el('dt', {}, `Correction or note, ${n.date}${n.by ? ', ' + n.by : ''}`), el('dd', {}, n.text)));
-  body.append(dl); c.append(body);
+  body.append(dl);
+  // corrections stay on record, folded away so the finding comes first
+  if (i.notes.length){ const d = el('details', {class:'past'}); d.append(el('summary', {}, 'Past corrections')); i.notes.forEach(n => d.append(el('p', {}, `${dayText(n.date)}: ${n.text}`))); body.append(d); }
+  c.append(body);
   const acts = el('div', {class:'acts'});
   if (i.status === 'New') acts.append(el('button', {type:'button', class:'btn', 'data-act':'keep'}, i.updates_no ? 'Keep the change' : 'Keep as a lead'), el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit'), el('button', {type:'button', class:'link', 'data-act':'drop'}, 'Drop'));
   else acts.append(el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit or change status'));
@@ -184,7 +187,7 @@ function editForm(i){
   const row = el('div', {class:'filters'}), pick = (k, lab, opts, v) => { const l = el('label', {}, lab), s = el('select', {name:k}); opts.forEach(([o, t]) => s.append(el('option', {value:o}, t))); s.value = v; l.append(s); return l; };
   row.append(pick('how_sure', 'How sure', ['Low', 'Medium', 'High'].map(x => [x, x]), i.how_sure),
     pick('status', 'Status', (i.updates_no ? ['New', 'Revised', 'Confirmed', 'Dropped'] : ['New', 'Lead', 'Confirmed', 'Revised', 'Dropped']).filter(s => s !== 'New' || i.status === 'New').map(x => [x, x]), i.status === 'New' ? (i.updates_no ? 'Revised' : 'Lead') : i.status));
-  f.append(row, field('note', i.status === 'New' ? 'Note (needed if you mark it confirmed)' : 'What changed, and why?', '', 2));
+  f.append(row, field('note', i.status === 'New' ? 'Note (needed if you mark it confirmed)' : 'If the finding or status changed, why? (Not needed for a wording fix to the headline)', '', 2));
   const acts = el('div', {class:'acts'}); acts.append(el('button', {class:'btn'}, 'Save'), el('button', {type:'button', class:'link', 'data-act':'cancel'}, 'Cancel'));
   f.append(acts, el('p', {class:'err', role:'alert', hidden:''})); return f;
 }

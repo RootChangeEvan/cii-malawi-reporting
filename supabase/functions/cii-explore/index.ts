@@ -182,11 +182,11 @@ async function saveInsight(body: any, by: string) {
       return;
     }
   }
-  const changed = next.title !== cur.title || next.found !== cur.found;
+  const changed = next.found !== cur.found;   // rewording a headline leaves no note: only a changed finding does
   const notes = [...cur.notes];
   if (status === "Confirmed" && cur.status !== "Confirmed" && !note) throw new Say("Say what confirmed it: new journals, or families' answers.");
   if (cur.status !== "New" && (changed || status === "Dropped" && cur.status !== "Dropped") && !note) throw new Say("Say what changed and why, so the correction stays visible.");
-  if (note || (cur.status !== "New" && changed)) notes.push({ date: today(), by, text: note + (cur.status !== "New" && changed ? ` Before this change it read: "${cur.title}. ${cur.found}"` : "") });
+  if (note || (cur.status !== "New" && changed)) notes.push({ date: today(), by, text: note + (cur.status !== "New" && changed ? ` Before this change it read: "${cur.found}"` : "") });
   ok(await db.from("insights").update({ ...next, status, notes, last_checked: today() }).eq("no", cur.no));
 }
 
