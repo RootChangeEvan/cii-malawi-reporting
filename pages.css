@@ -16,6 +16,7 @@ h1,h2,h3,p{margin:0;text-wrap:pretty}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}main :focus-visible{outline-color:var(--c3)}
 h1{font-size:clamp(32px,5vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.03em;color:var(--sun);max-width:20ch;text-wrap:balance}
 .lede{font-size:clamp(17px,2vw,20px);line-height:1.4;margin-top:14px;max-width:58ch}
+.basis{font-size:14px;line-height:1.45;margin-top:10px;max-width:75ch;opacity:.78}
 main.in{margin-top:-84px;padding-bottom:40px}
 section[hidden]{display:none}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}

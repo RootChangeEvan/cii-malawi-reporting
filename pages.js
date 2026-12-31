@@ -15,15 +15,19 @@ function inReal(fn){ const keep = MONEY.mode; MONEY.mode = 'real'; try { return 
 const val = (rows, k) => combine(rows, indOf(k));
 const savingsRate = rows => { const s = val(rows, 'avg_savings'), i = val(rows, 'avg_income'); return s == null || !i ? null : 100 * s / i; };
 
-const PAGES = () => { const p = F.pooled, r = F.pooled_reports, k = v => v.toLocaleString('en-US'); return [
+const PAGES = () => { const p = F.pooled, r = F.pooled_reports, k = v => v.toLocaleString('en-US'); return [   // text: one or two short sentences. basis: who and when, in small type
   {id:'savings', name:'Savings', head:'Families now save twice as much each month',
-   text:`Families who joined in 2023 and 2024 saved MK ${k(r.savings[0])} a month in their first three months, and MK ${k(r.savings[1])} in May to Aug 2025, after inflation. That is ${r.savings_rate[1]}% of their income, up from ${r.savings_rate[0]}%.`, inds:['avg_savings','pct_saving']},
+   text:`Families went from saving MK\u00a0${k(r.savings[0])} a month to MK\u00a0${k(r.savings[1])}. That\u2019s a third of what they earn, up from under a quarter.`,
+   basis:`Families who joined in 2023 and 2024. First three months compared with May to Aug 2025, after inflation.`, inds:['avg_savings','pct_saving']},
   {id:'income', name:'Income', head:'Average family income is up by half',
-   text:`It rose from MK ${k(r.income[0])} to MK ${k(r.income[1])} a month by May to Aug 2025, after inflation, for families who joined in 2023 and 2024. Not every family gained: ${p.income_less} of 100 were earning less by Feb to Apr 2025. New income questions from May 2024 may explain some of the 2023 families\u2019 rise.`, inds:['avg_income','inc_informal_bus','inc_informal_emp','biz_people']},
+   text:`It went from MK\u00a0${k(r.income[0])} a month to MK\u00a0${k(r.income[1])}. Not everyone gained: ${p.income_less} of 100 families were earning less.`,
+   basis:`Families who joined in 2023 and 2024. First three months compared with May to Aug 2025, after inflation. The ${p.income_less} is for Feb to Apr 2025. New questions in May 2024 may explain part of the rise.`, inds:['avg_income','inc_informal_bus','inc_informal_emp','biz_people']},
   {id:'debt', name:'Debt', head:'Debt is a lighter load, as incomes grew faster',
-   text:`What families owe went from ${r.debt_burden[0]}% to ${r.debt_burden[1]}% of a month\u2019s income by May to Aug 2025, for those who joined in 2023 and 2024. But some owe a lot: ${p.over_month[1]} of 100 families owed more than a month\u2019s income in Feb to Apr 2025, up from ${p.over_month[0]} when they joined.`, inds:['debt_burden','pct_debt','pct_debt_over','avg_debt']},
+   text:`What families owe went from ${r.debt_burden[0]}% of a month\u2019s income to ${r.debt_burden[1]}%. But ${p.over_month[1]} of 100 families owed more than a month\u2019s income, up from ${p.over_month[0]}.`,
+   basis:`Families who joined in 2023 and 2024. First three months compared with May to Aug 2025. The ${p.over_month[1]} is for Feb to Apr 2025.`, inds:['debt_burden','pct_debt','pct_debt_over','avg_debt']},
   {id:'life', name:'Family life', head:'Families rate every part of life better than when they joined',
-   text:`Average scores for family time, health, housing, school, grades and income all rose by early 2025. Money is still tight: ${p.enough[1]}% of journals in Feb to Apr 2025 said income covers the family\u2019s needs, up from ${p.enough[0]}% at the start.`, inds:['income_satisfaction','sat_quality_time','sat_health','sat_housing','sat_school','sat_grades','avg_household_size']},
+   text:`All six scores rose, from family time to housing. Money is still tight: only ${p.enough[1]}% of journals said income covers the family\u2019s needs, up from ${p.enough[0]}%.`,
+   basis:`Families who joined in 2023 and 2024. First three months compared with Feb to Apr 2025.`, inds:['income_satisfaction','sat_quality_time','sat_health','sat_housing','sat_school','sat_grades','avg_household_size']},
 ]; };
 /* Old links: dashboard.html?ind=debt_burden opens the page that holds that measure. */
 function pageNow(){
@@ -207,7 +211,7 @@ function go(){
   const p = pageNow();
   $('nav').replaceChildren(...PAGES().map(x => { const a = el('a', {href:'#' + x.id}); if (x.id === p.id) a.setAttribute('aria-current', 'page'); a.textContent = x.name; return a; }));
   qa('main > section[id]').forEach(s => { if (s.id !== 'all') s.hidden = s.id !== p.id; });
-  $('h').textContent = p.head; $('l').textContent = p.text;
+  $('h').textContent = p.head; $('l').textContent = p.text; $('basis').textContent = p.basis;
   buildPickers(p); draw();
 }
 function draw(){ qa('main > section:not([hidden]) svg[data-line]').forEach(drawLine); renderAll(); }
