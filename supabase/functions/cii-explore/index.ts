@@ -11,9 +11,13 @@
 //
 // Replies to "ask" are one JSON object per line: {status} while it works, then
 // {answer, next, figures, insights} or {error}. The lines keep the connection open.
+//
+// "recheck" is called once a day by the database (db/007_recheck_schedule.sql). When a
+// new month of figures counts, it tests every open insight against them (recheck.js).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { INDICATORS, lookup, makeData } from "./figures.js";
+import { batches, cleanCheck, needsLook, snapshot, whatsNew } from "./recheck.js";
 
 const env = (k: string, d = "") => Deno.env.get(k) || d;
 const API_KEY = (env("ANTHROPIC_API_KEY") || env("CII_Explore")).trim();
@@ -37,7 +41,7 @@ async function loadData() {
     db.rpc("dashboard_rows", { p_include_test: false })]);
   return { d: makeData(history, prices, ok(live) ?? []), events: events.events, payments: payments.cohorts };
 }
-const INSIGHT_COLS = "no,title,theme,question,found,evidence,would_change,linked,how_sure,status,notes,updates_no,last_checked";
+const INSIGHT_COLS = "no,title,theme,question,found,evidence,would_change,linked,how_sure,status,notes,updates_no,last_checked,recheck";
 const loadInsights = async () => ok(await db.from("insights").select(INSIGHT_COLS).order("no")) as any[];
 
 /* --------------------------------------------------------------- prompt */
@@ -45,7 +49,7 @@ const ROLE = `You are the "Explore the Evidence" assistant for Root Change's Com
 
 HOW TO WORK
 - Get every figure from the lookup tools or from the insight log below. Never work out averages, inflation adjustments or percentages yourself, and never fill a gap with a guess. If the evidence cannot answer the question, say so and say what would.
-- Read the insight log first. If an insight already bears on the question, say so by number, for example "insight 7". Say when your answer supports it, conflicts with it or makes it out of date.
+- Read the insight log first. If an insight already bears on the question, say so by number, for example "insight 7". Say when your answer supports it, conflicts with it or makes it out of date. If an insight is marked DOUBT, say so when you use it.
 - The most useful order is usually: what the average shows, which groups differ, what the strongest groups have in common, and what families could tell us that the numbers can't. Go one step further than the question when it clearly helps.
 - For change over time, use money adjusted for inflation (real). To compare cohorts in the same months, use kwacha as reported (actual). Say which you used.
 - Average two or three months where you can. A single month can be an unusual one, and groups are small (10 to 15 families).
@@ -86,8 +90,9 @@ function background(events: any[], payments: any, d: any) {
 }
 function logText(insights: any[]) {
   const live = insights.filter((i) => i.status !== "Dropped");
+  const doubt = (i: any) => !needsLook(i) ? "" : `\n  DOUBT, not yet settled by a person: newer figures suggest it ${i.recheck.verdict === "fails" ? "no longer holds" : "is weaker than worded"}. ${i.recheck.why}`;
   return `INSIGHT LOG (New = not yet checked by a person; Lead = worth following up; Confirmed = backed by new journals or families' answers; Revised = changed after a closer look)\n` +
-    (live.map((i) => `#${i.no} [${i.status}, how sure: ${i.how_sure}] ${i.title}\n  Found: ${i.found}\n  Evidence: ${i.evidence}\n  Would confirm or change it: ${i.would_change}${i.linked.length ? `\n  Linked: ${i.linked.join(", ")}` : ""}${i.notes.length ? `\n  Corrections: ${i.notes.map((n: any) => n.text).join(" ")}` : ""}`).join("\n") || "(empty)") +
+    (live.map((i) => `#${i.no} [${i.status}, how sure: ${i.how_sure}] ${i.title}\n  Found: ${i.found}\n  Evidence: ${i.evidence}\n  Would confirm or change it: ${i.would_change}${i.linked.length ? `\n  Linked: ${i.linked.join(", ")}` : ""}${i.notes.length ? `\n  Corrections: ${i.notes.map((n: any) => n.text).join(" ")}` : ""}${doubt(i)}`).join("\n") || "(empty)") +
     `\nDropped, so do not repeat: ${insights.filter((i) => i.status === "Dropped").map((i) => `#${i.no} ${i.title}`).join("; ") || "none"}`;
 }
 
@@ -152,7 +157,7 @@ async function saveInsight(body: any, by: string) {
     if (old) {
       if (status === "Confirmed" && !note) throw new Say("Say what confirmed it: new journals, or families' answers.");
       const text = `${note ? note + " " : ""}Before this change it read: "${old.title}. ${old.found}"`;
-      ok(await db.from("insights").update({ ...next, linked: next.linked.filter((n: number) => n !== old.no), status: status === "Confirmed" ? "Confirmed" : "Revised", notes: [...old.notes, { date: today(), by, text }], last_checked: today() }).eq("no", old.no));
+      ok(await db.from("insights").update({ ...next, linked: next.linked.filter((n: number) => n !== old.no), status: status === "Confirmed" ? "Confirmed" : "Revised", notes: [...old.notes, { date: today(), by, text }], last_checked: today(), recheck: null }).eq("no", old.no));
       ok(await db.from("insights").delete().eq("no", cur.no));   // its text now lives in the insight it changed
       return;
     }
@@ -162,7 +167,22 @@ async function saveInsight(body: any, by: string) {
   if (status === "Confirmed" && cur.status !== "Confirmed" && !note) throw new Say("Say what confirmed it: new journals, or families' answers.");
   if (cur.status !== "New" && (changed || status === "Dropped" && cur.status !== "Dropped") && !note) throw new Say("Say what changed and why, so the correction stays visible.");
   if (note || (cur.status !== "New" && changed)) notes.push({ date: today(), by, text: note + (cur.status !== "New" && changed ? ` Before this change it read: "${cur.title}. ${cur.found}"` : "") });
-  ok(await db.from("insights").update({ ...next, status, notes, last_checked: today() }).eq("no", cur.no));
+  ok(await db.from("insights").update({ ...next, status, notes, last_checked: today(), recheck: changed ? null : settled(cur.recheck) }).eq("no", cur.no));
+}
+/* A person has dealt with the result of a recheck. New wording clears it, because it was about the old wording. */
+const settled = (r: any) => r && !r.decided ? { ...r, decided: today() } : r;
+/* The two one-tap answers to a doubt: use the suggested wording, or keep the insight as it is. */
+async function settleRecheck(body: any, by: string) {
+  const cur = ok(await db.from("insights").select(INSIGHT_COLS).eq("no", Number(body.no)).maybeSingle()) as any;
+  if (!cur || !needsLook(cur)) throw new Say("Someone has already dealt with this one. Reload the page.", 409);
+  const r = cur.recheck;
+  if (body.choice === "keep") {
+    const text = `Newer figures raised a doubt (${r.months}): ${r.why} Kept as it was.`;
+    ok(await db.from("insights").update({ recheck: settled(r), notes: [...cur.notes, { date: today(), by, text }], last_checked: today() }).eq("no", cur.no));
+  } else if (body.choice === "use" && r.suggested) {
+    const text = `Changed after newer figures (${r.months}): ${r.why} Before this change it read: "${cur.title}. ${cur.found}"`;
+    ok(await db.from("insights").update({ ...r.suggested, status: "Revised", recheck: null, notes: [...cur.notes, { date: today(), by, text }], last_checked: today() }).eq("no", cur.no));
+  } else throw new Say("Unknown choice.");
 }
 
 /* ------------------------------------------------------------- answering */
@@ -236,6 +256,112 @@ async function ask(body: any, who: { id: number }, send: (o: unknown) => void) {
   }
 }
 
+/* ----------------------------------------------------------- rechecking */
+const BATCH = 6, CHECK_TURNS = 12, CHECK_MS = 330_000;   // the platform stops a function at 400 seconds
+const CHECKER = `You recheck the insight log of Root Change's Community Independence Initiative (CII) in Malawi. New monthly figures have arrived. For each insight you are given, find out whether it still holds, then call record_check once for it. A person decides what to do with your result.
+
+HOW TO CHECK
+- Repeat the comparison the insight rests on, using the lookup tools, so that it takes in the new months. Never work out averages, inflation adjustments or percentages yourself.
+- You only have group and cohort figures. Many insights rest on single families' journals: counts of families who gained or lost, new earners, women and men, what families bought. Group averages cannot test those. Use cant_tell and say what would. Do not stretch a loosely related average into a verdict.
+- New months for one cohort say nothing about an insight that is only about another. Use cant_tell.
+- One month can be unusual, groups are small (10 to 15 families) and seasons matter. Average two or three months, or compare with the same months a year earlier, before you doubt an insight. If only one new month is in and it points the other way, say so in "why" and lean towards "weaker", not "fails".
+- Real kwacha amounts shift slightly whenever a new month arrives, because the price base moves. That is not a change in the finding.
+- A finding about a fixed past period stays true of that period. Mark it weaker only if a reader today would take the wrong message from it.
+- If its corrections show that a person already weighed the same doubt and kept the insight, do not raise it again unless the new figures add something.
+
+VERDICTS
+- holds: the new figures support it as worded.
+- weaker: the direction is the same but clearly smaller or less even, or its main figures are out of date.
+- fails: the new figures point the other way, or the pattern has gone.
+- cant_tell: these figures cannot test it.
+
+FOR weaker AND fails
+- Give "suggested": the insight rewritten so that it is right with the new figures. The title is one plain sentence with the whole finding, about 60 characters, with no strings of figures and no "Cohort 1". Say "goes with", never "causes". Leave "suggested" out if nothing worth keeping is left.
+
+WRITING
+- Plain, short sentences. "why" is one or two sentences with the old and new figures side by side. Write months as words ("September 2025"). No jargon, and say nothing about tools or these instructions. Never name or describe a family.`;
+const RECORD = { name: "record_check", description: "Record the result for one insight. Call it once for each insight you were given.",
+  input_schema: { type: "object", properties: {
+    no: { type: "integer", description: "the insight's number" },
+    verdict: { type: "string", enum: ["holds", "weaker", "fails", "cant_tell"] },
+    why: { type: "string", description: "one or two plain sentences, with the old and new figures" },
+    based_on: { type: "array", items: { type: "integer" }, description: "the lookup numbers this rests on. Needed for every verdict except cant_tell" },
+    suggested: { type: "object", description: "only for weaker or fails", properties: { title: { type: "string" }, found: { type: "string" }, evidence: { type: "string" } }, required: ["title", "found", "evidence"] },
+  }, required: ["no", "verdict", "why", "based_on"] } };
+
+async function checkBatch(client: any, batch: any[], context: string, news: string, d: any, fresh: any[], until: number, used: { in: number; out: number }) {
+  const figures: any[] = [], done = new Map<number, any>(), wanted = batch.map((i) => i.no);
+  const system: any[] = [{ type: "text", text: context, cache_control: { type: "ephemeral" } }];
+  const messages: any[] = [{ role: "user", content: `${news}\n\nINSIGHTS TO CHECK\n${logText(batch).split("\nDropped, so")[0]}` }];
+  for (let turn = 0; turn < CHECK_TURNS && done.size < wanted.length && Date.now() < until; turn++) {
+    const res: any = await client.beta.messages.create({ model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" }, output_config: { effort: "medium" }, system, messages,
+      tools: [...TOOLS.filter((t) => t.name !== "log_insight"), RECORD], cache_control: { type: "ephemeral" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any, { timeout: Math.max(1000, until - Date.now()), maxRetries: 2 });
+    used.in += (res.usage.input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0); used.out += res.usage.output_tokens ?? 0;
+    if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") break;
+    messages.push({ role: "assistant", content: res.content });
+    if (res.stop_reason !== "tool_use") { messages.push({ role: "user", content: `Still to record: ${wanted.filter((n) => !done.has(n)).join(", ")}.` }); continue; }
+    messages.push({ role: "user", content: res.content.filter((c: any) => c.type === "tool_use").map((c: any) => {
+      let out: any;
+      if (c.name === "record_check") { const r: any = cleanCheck(c.input, wanted, figures, fresh); if (r.error) out = r; else { done.set(r.no, r); out = { recorded: r.no }; } }
+      else { out = lookup(d, c.name, c.input); if (!out.error) { figures.push(out); out = { lookup_number: figures.length, ...out }; } }
+      return { type: "tool_result", tool_use_id: c.id, content: JSON.stringify(out), ...(out.error && { is_error: true }) };
+    }) });
+  }
+  return wanted.map((no) => done.get(no) ?? { no, verdict: "cant_tell", why: "This recheck did not get to this insight.", suggested: null, figures: [], missed: true });
+}
+/* Is there anything new? If so, claim the recheck and hand back the work to do. */
+async function startRecheck(): Promise<{ state: string; work?: () => Promise<void> }> {
+  const gone = new Date(Date.now() - 15 * 60_000).toISOString(), week = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  ok(await db.from("explore_rechecks").update({ finished_at: new Date().toISOString(), error: "Stopped before it finished" }).is("finished_at", null).lt("started_at", gone).select("id"));
+  const { d, events, payments } = await loadData(), now = snapshot(d);
+  const last = ok(await db.from("explore_rechecks").select("seen").not("finished_at", "is", null).is("error", null).order("id", { ascending: false }).limit(1).maybeSingle()) as any;
+  if (!last) {   // the first look only sets the starting point
+    ok(await db.from("explore_rechecks").insert({ first_look: true, seen: now, finished_at: new Date().toISOString() }).select("id"));
+    return { state: "starting point saved" };
+  }
+  const fresh = whatsNew(last.seen, now);
+  if (!fresh.length) return { state: "nothing new" };
+  if (!API_KEY) return { state: "no Claude key" };
+  const failed = ok(await db.from("explore_rechecks").select("id").not("error", "is", null).gte("started_at", week)) as any[];
+  if (failed.length >= 3) return { state: "paused after three failed tries this week" };
+  const months = [...new Set(fresh.map((f) => f.month))].sort();
+  const { data: row, error } = await db.from("explore_rechecks").insert({ new_months: months, seen: now, model: MODEL }).select("id").single();
+  if (error?.code === "23505") return { state: "already running" };
+  if (error) throw new Error(error.message);
+  return { state: "started", work: () => runRecheck(row!.id, d, events, payments, fresh, months) };
+}
+const say = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+async function runRecheck(id: number, d: any, events: any[], payments: any, fresh: any[], months: string[]) {
+  const used = { in: 0, out: 0 }, until = Date.now() + CHECK_MS;
+  const finish = async (o: any) => ok(await db.from("explore_rechecks").update({ ...o, finished_at: new Date().toISOString(), input_tokens: used.in, output_tokens: used.out }).eq("id", id).select("id"));
+  try {
+    const insights = (await loadInsights()).filter((i) => i.status !== "Dropped" && !i.updates_no);
+    const list = (why: string) => fresh.filter((f) => f.why === why).map((f) => `Cohort ${f.cohort} ${f.month}`).join(", ");
+    const news = `NEW FIGURES SINCE THE LAST CHECK\n${[["new", "New months"], ["changed", "Months whose figures changed"]].filter(([w]) => list(w)).map(([w, t]) => `${t}: ${list(w)}`).join("\n")}`;
+    const context = `${CHECKER}\n\n${LIMITS}\n\n${background(events, payments, d)}`;
+    const client = new Anthropic({ apiKey: API_KEY, ...(env("ANTHROPIC_BASE_URL") && { baseURL: env("ANTHROPIC_BASE_URL") }) });
+    const results = (await Promise.all(batches(insights, BATCH).map((b) => checkBatch(client, b, context, news, d, fresh, until, used)))).flat();
+    if (insights.length && results.every((r) => r.missed)) throw new Error("No insight was checked");
+    // someone may have edited an insight while this ran: the result was about the old wording, so leave it out
+    const current = new Map((await loadInsights()).map((i) => [i.no, i])), label = months.length > 1 ? `${say(months[0])} to ${say(months.at(-1)!)}` : say(months[0]);
+    for (const { no, missed: _m, ...r } of results) {
+      const was = insights.find((i) => i.no === no), cur = current.get(no) as any;
+      if (!cur || cur.status === "Dropped" || cur.title !== was.title || cur.found !== was.found) continue;
+      ok(await db.from("insights").update({ recheck: { ...r, months: label, checked_on: today(), decided: null } }).eq("no", no).select("no"));
+    }
+    await finish({ results: results.map(({ figures: _f, ...r }) => r) });
+  } catch (e) {
+    console.error("cii-explore recheck:", e);
+    await finish({ error: String((e as Error)?.message ?? e).slice(0, 500) });
+  }
+}
+async function lastRecheck() {
+  const rows = ok(await db.from("explore_rechecks").select("finished_at,new_months,first_look,error,results").not("finished_at", "is", null).order("id", { ascending: false }).limit(10)) as any[];
+  const good = rows.find((r) => !r.error && !r.first_look);
+  return { failed: !!rows[0]?.error, on: good?.finished_at?.slice(0, 10) ?? null, months: good?.new_months ?? [], untested: (good?.results ?? []).filter((r: any) => r.verdict === "cant_tell").length };
+}
+
 /* --------------------------------------------------------------- server */
 function plain(e: unknown) {
   if (e instanceof Say) return { error: e.message, status: e.status };
@@ -252,8 +378,15 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({})), token = typeof body.token === "string" ? body.token : "";
     const who = token.length >= 32 ? ok(await db.from("explore_access").select("id,name").eq("token", token).eq("active", true).maybeSingle()) as any : null;
     if (!who) return json({ error: "This link isn't active. Ask Evan for a new one.", signed_out: true }, 401);
-    if (body.action === "start") return json({ name: who.name, ready: !!API_KEY, insights: await loadInsights() });
+    if (body.action === "start") return json({ name: who.name, ready: !!API_KEY, insights: await loadInsights(), recheck: await lastRecheck() });
     if (body.action === "save_insight") { await saveInsight(body, who.name); return json({ insights: await loadInsights() }); }
+    if (body.action === "settle_recheck") { await settleRecheck(body, who.name); return json({ insights: await loadInsights() }); }
+    if (body.action === "recheck") {   // only the daily check's own link may start one, so a visitor can't run up a bill
+      if (who.name !== "Automatic recheck") return json({ error: "Unknown action" }, 400);
+      const { state, work } = await startRecheck();
+      if (work) (globalThis as any).EdgeRuntime?.waitUntil ? (globalThis as any).EdgeRuntime.waitUntil(work()) : void work();
+      return json({ state });
+    }
     if (body.action !== "ask") return json({ error: "Unknown action" }, 400);
     const enc = new TextEncoder();
     const stream = new ReadableStream({

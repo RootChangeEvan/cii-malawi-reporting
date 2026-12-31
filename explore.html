@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=7">
+<link rel="stylesheet" href="cii.css?v=8">
 <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
@@ -45,7 +45,8 @@
     </div>
 
     <div id="logView" hidden>
-      <div class="filters"><label>Show<select id="logFilter"><option value="open">All except dropped</option><option value="New">New, to check</option><option value="Lead">Leads</option><option value="Confirmed">Confirmed</option><option value="Revised">Revised</option><option value="Dropped">Dropped</option></select></label></div>
+      <div class="filters"><label>Show<select id="logFilter"><option value="open">All except dropped</option><option value="doubt">May no longer hold</option><option value="New">New, to check</option><option value="Lead">Leads</option><option value="Confirmed">Confirmed</option><option value="Revised">Revised</option><option value="Dropped">Dropped</option></select></label></div>
+      <p class="note" id="recheckNote"></p>
       <div id="log"></div>
       <p class="note"><b>New</b> insights were written by Claude and need a person to check them. A <b>lead</b> is worth following up. <b>Confirmed</b> means new journals or families' answers back it up. <b>Revised</b> means it changed after a closer look. "How sure" is about the finding as worded, not whether CII caused it.</p>
     </div>
@@ -66,7 +67,7 @@ const STARTERS = [
 // Not a secret: it opens the page for anyone while the "CII team" row in
 // explore_access is active. Set that row's active to false to go back to private links.
 const OPEN = 'open-to-everyone-until-shared-outside-the-team';
-let token = '', insights = [], ready = false, busy = false, view = 'ask';
+let token = '', recheck = null, insights = [], ready = false, busy = false, view = 'ask';
 const turns = [];   // {q, a, next, figures, logged:[no], error, status}
 
 /* ------------------------------------------------------------- service */
@@ -152,11 +153,24 @@ function figure(f){
 /* ------------------------------------------------------------- insights */
 const TAGS = {New:'new', Lead:'', Confirmed:'g', Revised:'', Dropped:'n'};
 const PARTS = [['question', 'Question'], ['found', 'What we found'], ['evidence', 'Evidence'], ['would_change', 'What would confirm or change it']];
+const doubtful = i => i.status !== 'Dropped' && !!i.recheck && !i.recheck.decided && ['weaker', 'fails'].includes(i.recheck.verdict);
+/* what the newest figures say about an insight, and the choices if they raise a doubt */
+function doubtBox(i){
+  const r = i.recheck, box = el('div', {class:'doubt'});
+  box.append(el('h4', {}, r.verdict === 'fails' ? 'Newer figures suggest this no longer holds' : 'Newer figures suggest this is weaker than it says'), el('p', {}, word(r.why)));
+  if (r.suggested) box.append(el('p', {class:'note'}, 'Suggested new wording'), el('p', {}, r.suggested.title + (/[.!?]$/.test(r.suggested.title) ? ' ' : '. ') + r.suggested.found));
+  if (r.figures?.length){ const d = el('details', {class:'more figs'}), figs = r.figures.map(figure); d.append(el('summary', {}, 'See the figures'), ...figs); d.addEventListener('toggle', () => { if (d.open) figs.forEach(f => f.draw?.()); }); box.append(d); }
+  const acts = el('div', {class:'acts'}); if (r.suggested) acts.append(el('button', {type:'button', class:'btn', 'data-act':'use'}, 'Use the new wording'));
+  acts.append(el('button', {type:'button', class: r.suggested ? 'link' : 'btn', 'data-act':'stand'}, 'Keep it as it is'), el('button', {type:'button', class:'link', 'data-act':'dropDoubt'}, 'Drop it')); box.append(acts); return box;
+}
 function insightCard(i){
   const c = el('article', {class:'ins', 'data-no':i.no}), h = el('div', {class:'ins-top'});
-  h.append(el('span', {class:'tag ' + TAGS[i.status]}, i.status === 'New' ? 'New, please check' : i.status), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${i.status === 'New' ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
+  h.append(el('span', {class:'tag ' + TAGS[i.status]}, i.status === 'New' ? 'New, please check' : i.status), ...(doubtful(i) ? [el('span', {class:'tag d'}, 'May no longer hold')] : []), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${i.status === 'New' ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
   c.append(h, el('h3', {}, i.title));
   if (i.updates_no) c.append(el('p', {class:'note'}, `A suggested change to insight ${i.updates_no}. Keeping it updates that insight and leaves the old wording visible.`));
+  if (doubtful(i)) c.append(doubtBox(i));
+  else if (i.recheck?.verdict === 'holds') c.append(el('p', {class:'note'}, `Still held when checked against new figures for ${word(i.recheck.months)}.`));
+  else if (i.recheck?.verdict === 'cant_tell') c.append(el('p', {class:'note'}, `Not tested by the new figures for ${word(i.recheck.months)}. ${word(i.recheck.why)}`));
   const body = el(i.status === 'New' ? 'div' : 'details', {class: i.status === 'New' ? '' : 'more'}); if (i.status !== 'New') body.append(el('summary', {}, 'Read the details'));
   const dl = el('dl'); PARTS.forEach(([k, lab]) => dl.append(el('dt', {}, lab), el('dd', {}, i[k])));
   if (i.linked.length){ const dd = el('dd'); i.linked.forEach((n, k) => { if (k) dd.append(', '); inline(dd, 'insight ' + n); }); dl.append(el('dt', {}, 'Linked'), dd); }
@@ -179,9 +193,10 @@ function editForm(i){
   const acts = el('div', {class:'acts'}); acts.append(el('button', {class:'btn'}, 'Save'), el('button', {type:'button', class:'link', 'data-act':'cancel'}, 'Cancel'));
   f.append(acts, el('p', {class:'err', role:'alert', hidden:''})); return f;
 }
-async function save(card, insight, note){
+async function save(card, insight, note){ return send(card, {action:'save_insight', no:+card.dataset.no, insight, note}); }
+async function send(card, body){
   const err = card.querySelector('.err'); err.hidden = true; card.querySelectorAll('button').forEach(b => b.disabled = true);
-  try { insights = (await callJson({action:'save_insight', no:+card.dataset.no, insight, note})).insights; renderLog(); renderThread(); }
+  try { insights = (await callJson(body)).insights; renderLog(); renderThread(); }
   catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
 /* the panel beside the log: one section open at a time and five headlines at a time, so it fits a laptop window */
@@ -189,14 +204,14 @@ const KEY_INSIGHTS = [1, 18, 25, 8, 38];   // chosen by Evan, in the order shown
 const MAP_PAGE = 5, map = {open:null, page:0, at:0};
 function mapSections(){
   const on = insights.filter(i => i.status !== 'Dropped');
-  return [['Key insights', KEY_INSIGHTS.map(n => on.find(i => i.no === n)).filter(Boolean)], ['To check', on.filter(i => i.status === 'New')],
+  return [['Key insights', KEY_INSIGHTS.map(n => on.find(i => i.no === n)).filter(Boolean)], ['May no longer hold', on.filter(doubtful)], ['To check', on.filter(i => i.status === 'New')],
     ...[...new Set(on.map(i => i.theme))].map(t => [t, on.filter(i => i.theme === t)])].filter(([, xs]) => xs.length);
 }
 function renderMap(){
   const secs = mapSections(); map.open ??= matchMedia('(max-width:860px)').matches ? '' : secs[0]?.[0];
   $('map').replaceChildren(...secs.map(([name, xs]) => {
     const on = map.open === name, box = el('div', {class:'msec'}), b = el('button', {type:'button', class:'mhead', 'data-sec':name, 'aria-expanded':String(on)}, name);
-    b.append(el('span', {class: name === 'To check' ? 'n new' : 'n'}, String(xs.length))); box.append(el('h3')); box.firstChild.append(b);
+    b.append(el('span', {class: ['To check', 'May no longer hold'].includes(name) ? 'n new' : 'n'}, String(xs.length))); box.append(el('h3')); box.firstChild.append(b);
     if (!on) return box;
     const last = Math.ceil(xs.length / MAP_PAGE) - 1; map.page = Math.min(map.page, last);
     const ul = el('ul'), from = map.page * MAP_PAGE;
@@ -212,12 +227,15 @@ function renderMap(){
 }
 function renderLog(){
   renderMap();
-  const n = insights.filter(i => i.status === 'New').length; $('newCount').textContent = n ? `(${n} new)` : '';
-  const f = $('logFilter').value, list = insights.filter(i => f === 'open' ? i.status !== 'Dropped' : i.status === f), box = $('log'); box.replaceChildren();
+  const n = insights.filter(i => i.status === 'New').length, m = insights.filter(doubtful).length, say = [m && `${m} in doubt`, n && `${n} new`].filter(Boolean).join(', '); $('newCount').textContent = say ? `(${say})` : '';
+  $('recheckNote').textContent = (recheck?.on ? `Last rechecked on ${recheck.on.slice(8).replace(/^0/, '')} ${mLabel(recheck.on.slice(0, 7))}, when figures for ${monthsText(recheck.months)} came in.${recheck.untested ? ` ${recheck.untested} could not be tested with group figures.` : ''}` : 'When a new month of journals is complete, every insight is rechecked. Any that may no longer hold will show here for you to decide.') + (recheck?.failed ? ' The latest recheck did not finish. It will be tried again.' : '');
+  const f = $('logFilter').value, list = insights.filter(i => f === 'doubt' ? doubtful(i) : f === 'open' ? i.status !== 'Dropped' : i.status === f), box = $('log'); box.replaceChildren();
   const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(insightCard)); };
-  group('New, to check', list.filter(i => i.status === 'New'));
-  [...new Set(list.map(i => i.theme))].forEach(t => group(t, list.filter(i => i.theme === t && i.status !== 'New')));
-  if (!list.length) box.append(el('p', {class:'card'}, insights.length ? 'Nothing here with that status.' : 'No insights yet. They appear here as you ask questions.'));
+  group('May no longer hold', list.filter(doubtful));
+  const rest = list.filter(i => !doubtful(i));
+  group('New, to check', rest.filter(i => i.status === 'New'));
+  [...new Set(rest.map(i => i.theme))].forEach(t => group(t, rest.filter(i => i.theme === t && i.status !== 'New')));
+  if (!list.length) box.append(el('p', {class:'card'}, insights.length ? (f === 'doubt' ? 'No insight is in doubt right now.' : 'Nothing here with that status.') : 'No insights yet. They appear here as you ask questions.'));
 }
 
 /* --------------------------------------------------------- conversation */
@@ -282,6 +300,8 @@ document.addEventListener('click', e => {
     const c = b.closest('.ins'), i = insights.find(x => x.no === +c.dataset.no);
     if (b.dataset.act === 'edit') c.replaceWith(editForm(i));
     else if (b.dataset.act === 'cancel') c.replaceWith(insightCard(i));
+    else if (['use', 'stand'].includes(b.dataset.act)) send(c, {action:'settle_recheck', no:i.no, choice: b.dataset.act === 'use' ? 'use' : 'keep'});
+    else if (b.dataset.act === 'dropDoubt') save(c, {status:'Dropped'}, `Dropped after newer figures (${word(i.recheck.months)}): ${i.recheck.why}`);
     else save(c, {status: b.dataset.act === 'drop' ? 'Dropped' : i.updates_no ? 'Revised' : 'Lead'}, '');
   }
 });
@@ -309,7 +329,7 @@ $('logFilter').addEventListener('change', renderLog);
   if (m){ token = m[1]; history.replaceState(null, '', location.pathname + location.search); }
   token ||= OPEN;
   try {
-    const s = await callJson({action:'start'}); insights = s.insights; ready = s.ready;
+    const s = await callJson({action:'start'}); insights = s.insights; recheck = s.recheck ?? null; ready = s.ready;
     $('app').hidden = false; $('notReady').hidden = ready;
     document.querySelectorAll('[data-q], #send, #q').forEach(b => b.disabled = !ready);
     setView('ask'); renderLog(); renderThread();
