@@ -3,8 +3,9 @@
 //
 // Access: a private link per team member (explore_access.token). Sent in the
 // request body and checked here, so deploy with JWT verification off.
-// Reads: the group figures in data/*.json, dashboard_rows (group-level only) and
-// the insight log. It never reads families, journals or staff.
+// Reads: the group figures in data/*.json, dashboard_rows (group-level only), the
+// insight log, and single families' journals without codes or names (db/009). Those
+// are turned into figures for 5 or more families here (families.js), before Claude.
 // Secret to set in Supabase (Edge Functions > Secrets): ANTHROPIC_API_KEY,
 // or CII_Explore, the name it was first saved under in cii-malawi.
 // Optional: EXPLORE_MODEL, EXPLORE_DAILY_LIMIT (questions a day, default 100).
@@ -14,6 +15,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { INDICATORS, lookup, makeData } from "./figures.js";
+import { answerCounts, familyLookup, FAMILY_LOOKUPS, FIELDS, FLAGS, makeFamilies, METRICS, TRAITS } from "./families.js";
 
 const env = (k: string, d = "") => Deno.env.get(k) || d;
 const API_KEY = (env("ANTHROPIC_API_KEY") || env("CII_Explore")).trim();
@@ -40,6 +42,13 @@ async function loadData() {
 const INSIGHT_COLS = "no,title,theme,question,found,evidence,would_change,linked,how_sure,status,notes,updates_no,last_checked";
 const loadInsights = async () => ok(await db.from("insights").select(INSIGHT_COLS).order("no")) as any[];
 
+const day = (m: any, end = false) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? `${m}-${end ? "28" : "01"}` : null;
+async function countAnswers(input: any) {
+  if (!Object.hasOwn(FIELDS, input.field ?? "")) return { error: `Unknown field. Use one of: ${Object.keys(FIELDS).join(", ")}` };
+  const words = (Array.isArray(input.words) ? input.words : []).map((w: any) => String(w).trim().slice(0, 40)).filter((w: string) => w.length > 2).slice(0, 12);
+  return answerCounts(input.field, words, ok(await db.rpc("explore_answer_counts", { p_field: input.field, p_words: words, p_from: day(input.from), p_to: day(input.to, true) })) as any, input.by);
+}
+
 /* --------------------------------------------------------------- prompt */
 const ROLE = `You are the "Explore the Evidence" assistant for Root Change's Community Independence Initiative (CII) in Malawi. The people asking are the CII team. They use you to understand what families' monthly journals show, and to build up insights over time.
 
@@ -49,10 +58,13 @@ HOW TO WORK
 - The most useful order is usually: what the average shows, which groups differ, what the strongest groups have in common, and what families could tell us that the numbers can't. Go one step further than the question when it clearly helps.
 - For change over time, use money adjusted for inflation (real). To compare cohorts in the same months, use kwacha as reported (actual). Say which you used.
 - Average two or three months where you can. A single month can be an unusual one, and groups are small (10 to 15 families).
+- Two kinds of evidence: figures for whole groups, and figures counted from single families' journals. Use the second for questions about which families did better, how many went up or down, and what families wrote. Look at both when they bear on the question, and say which you used.
+- by_chance_percent says how often shuffling families at random gives differences this big. At 5 or less, treat a difference as worth following up. Above that, say it may be chance. If you try several splits, say how many, because some will look strong by luck.
+- Families that start lowest tend to rise and those that start highest tend to fall, partly because any single period can be unusual. Say so when you sort by starting income or by earners at the start.
 - Differences between groups or cohorts are not proof that CII caused them. Families were not chosen at random.
 
 PRIVACY
-- You only have group and cohort figures. Never name a family or a person, or describe a single family, even if asked or if someone types a name. Do not put names in an insight.
+- You only have figures for sets of 5 or more families. Never name a family or a person, or describe a single family, even if asked or if someone types a name. Do not narrow a question step by step to single out a family. Do not put names in an insight.
 
 LOGGING INSIGHTS
 - When a question leads to a finding worth keeping, call log_insight once, before you write your answer. Log findings, not simple look-ups ("what was income in May?") and not something the log already says.
@@ -73,7 +85,11 @@ const LIMITS = `WHAT THE EVIDENCE IS
 - May to August 2025 figures were read from report charts, so some indicators are missing. Families owing more than a month's income is only known to April 2025.
 - Namahiya has no usable debt amount for June to August 2025.
 - It is not known whether families count CII's own payments as income.
-- What families borrowed for, what they bought with investments and single-family details are not in these figures. The insight log holds what is known about them.`;
+- Family journals cover 100 families in Cohorts 1 and 2, up to April 2025. There are none for Cohort 3 or for later months, so use group figures there.
+- Left out of family figures: November 2023 (copied from October), 24 journals that were probably typed under the wrong family, and one typed twice. Household details for August 2023 are left out too. Because of this, family and group figures can differ a little.
+- Income by source is only known from May 2024. Satisfaction scores other than income and family time are blank for January, February and April 2025.
+- Counts of what families wrote depend on the words searched for, and staff may have typed similar answers for many families. Help from the "CII group" is mostly the CII payment itself.
+- What families borrowed for was never asked. The insight log holds other things already worked out from the journals.`;
 
 function background(events: any[], payments: any, d: any) {
   const groups: Record<string, Set<string>> = {}, months = d.rows.map((r: any) => r.month);
@@ -99,6 +115,7 @@ const shared = {
   by: { type: "string", enum: ["all", "cohort", "group"], description: "one result per cohort (default), per group, or for everyone together" },
   money: { type: "string", enum: ["real", "actual", "usd"], description: "real = adjusted for inflation (default), actual = kwacha as reported, usd = US dollars" },
 };
+const metric = { type: "string", enum: Object.keys(METRICS), description: Object.entries(METRICS).map(([k, v]) => `${k}: ${v.label}`).join("; ") };
 const TOOLS: any[] = [
   { name: "figures_by_month", description: "One indicator month by month, for trends, peaks and dips.",
     input_schema: { type: "object", properties: { ...shared, from: month, to: month }, required: ["indicator"] } },
@@ -106,7 +123,15 @@ const TOOLS: any[] = [
     input_schema: { type: "object", properties: { ...shared, first_and_latest_months: { type: "integer", minimum: 1, maximum: 12 }, before_from: month, before_to: month, after_from: month, after_to: month }, required: ["indicator"] } },
   { name: "compare_groups", description: "Cohorts or groups against each other over the same months. compared_with names the one to measure the others against, for example 'Cohort 3'.",
     input_schema: { type: "object", properties: { ...shared, from: month, to: month, compared_with: { type: "string" } }, required: ["indicator", "from"] } },
-  { name: "log_insight", description: "Add a finding to the insight log, or suggest a new version of an existing one (updates_no). Group or cohort level only.",
+  { name: "compare_families", description: "Sort families into sets by what they have in common, then compare the sets: the middle family's start and end, its own change, and how many went up or down. For questions like 'did families with a steady business do better?'. Give two traits in split_by to look at them together, for example group and business.",
+    input_schema: { type: "object", properties: { metric, split_by: { type: "array", items: { type: "string", enum: Object.keys(TRAITS) }, minItems: 1, maxItems: 2, description: Object.entries(TRAITS).map(([k, v]) => `${k}: ${v.label}`).join("; ") }, cohorts: shared.cohorts, groups: shared.groups, money: shared.money }, required: ["metric", "split_by"] } },
+  { name: "spread_of_families", description: "How far apart families are in a period: the lower quarter, middle and upper quarter. Use it to see whether an average hides families doing much worse or better.",
+    input_schema: { type: "object", properties: { metric, by: shared.by, cohorts: shared.cohorts, groups: shared.groups, from: month, to: month, money: shared.money }, required: ["metric", "from"] } },
+  { name: "share_of_families", description: "The share of families that do something, month by month.",
+    input_schema: { type: "object", properties: { what: { type: "string", enum: Object.keys(FLAGS), description: Object.entries(FLAGS).map(([k, v]) => `${k}: ${v.label}`).join("; ") }, by: shared.by, cohorts: shared.cohorts, groups: shared.groups, from: month, to: month }, required: ["what"] } },
+  { name: "count_answers", description: "How many families mentioned something in their written answers. Leave words out first to see the most common words, then search with several spellings of one idea, such as ['fish', 'usipa'].",
+    input_schema: { type: "object", properties: { field: { type: "string", enum: Object.keys(FIELDS), description: Object.entries(FIELDS).map(([k, v]) => `${k}: ${v}`).join("; ") }, words: { type: "array", items: { type: "string" }, maxItems: 12 }, by: shared.by, from: month, to: month }, required: ["field"] } },
+  { name: "log_insight", description: "Add a finding to the insight log, or suggest a new version of an existing one (updates_no). Never about a single family.",
     input_schema: { type: "object", properties: {
       title: { type: "string", description: "the finding in one plain sentence, under 100 characters" },
       theme: { type: "string", enum: ["Income, savings and support", "Debt", "What sets groups apart", "Other"] },
@@ -119,7 +144,7 @@ const TOOLS: any[] = [
       updates_no: { type: "integer", description: "number of the existing insight this changes" },
     }, required: ["title", "theme", "question", "found", "evidence", "would_change", "how_sure"] } },
 ];
-const DOING: Record<string, string> = { figures_by_month: "Looking at the figures month by month", compare_over_time: "Comparing then and now", compare_groups: "Comparing cohorts and groups", log_insight: "Writing down the insight" };
+const DOING: Record<string, string> = { figures_by_month: "Looking at the figures month by month", compare_over_time: "Comparing then and now", compare_groups: "Comparing cohorts and groups", compare_families: "Comparing families", spread_of_families: "Looking at the spread between families", share_of_families: "Counting families", count_answers: "Reading what families wrote", log_insight: "Writing down the insight" };
 
 /* ------------------------------------------------------------- insights */
 const TEXTS = ["title", "question", "found", "evidence", "would_change"];
@@ -195,7 +220,7 @@ async function ask(body: any, who: { id: number }, send: (o: unknown) => void) {
       { type: "text", text: `${ROLE}\n\n${LIMITS}\n\n${background(events, payments, d)}`, cache_control: { type: "ephemeral" } },
       { type: "text", text: logText(insights), cache_control: { type: "ephemeral" } },
     ];
-    let said = "";
+    let said = "", fams: any = null;   // family journals are only read if a question needs them
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       const last = turn === MAX_TURNS - 1;
       // on the last turn it must answer with what it has
@@ -218,7 +243,9 @@ async function ask(body: any, who: { id: number }, send: (o: unknown) => void) {
           try { if (logged.length >= 2) throw new Say("Two insights are already logged for this question."); const i = await proposeInsight(c.input, insights, row.id); logged.push(i); out = { logged_as: i.no, status: "New" }; }
           catch (e) { if (!(e instanceof Say)) throw e; out = { error: e.message }; }
         } else {
-          out = lookup(d, c.name, c.input);
+          if (c.name === "count_answers") out = await countAnswers(c.input ?? {});
+          else if (Object.hasOwn(FAMILY_LOOKUPS, c.name)) out = familyLookup(fams ??= makeFamilies(ok(await db.rpc("explore_family_rows")) as any[], d), c.name, c.input);
+          else out = lookup(d, c.name, c.input);
           if (!out.error) figures.push(out);
         }
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(out), ...(out.error && { is_error: true }) });

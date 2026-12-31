@@ -23,7 +23,7 @@ export const INDICATORS = {
   avg_household_size: {label: 'Household size', unit: 'people', kind: 'mean'},
 };
 const MIN_REPORTED = 0.75, MIN_FAMILIES = 5;
-const isMonth = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
+export const isMonth = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
 
 /* history, prices: the JSON files in data/. live: rows from dashboard_rows. */
 export function makeData(history, prices, live = []){
@@ -45,7 +45,7 @@ export function makeData(history, prices, live = []){
   return {rows: settled, prices: prices.months, priceMonths: pm, base: pm.filter(m => m <= last).at(-1)};
 }
 const priceFor = (d, m) => d.prices[m] ?? d.prices[m > d.priceMonths.at(-1) ? d.priceMonths.at(-1) : d.priceMonths[0]];
-function factor(d, m, money){
+export function factor(d, m, money){
   if (money === 'actual') return 1;
   const p = priceFor(d, m);
   return money === 'usd' ? 1 / p.mwk_per_usd : priceFor(d, d.base).cpi / p.cpi;
@@ -64,10 +64,10 @@ export function combine(d, rows, key, money){
 }
 
 /* ------------------------------------------------------------- lookups */
-class Bad extends Error {}
+export class Bad extends Error {}
 const round = (v, ind) => v == null ? null : ind.unit === 'money' ? Math.round(v) : Math.round(v * 10) / 10;
 const pct = (a, b) => a == null || b == null || !a ? null : Math.round(100 * (b - a) / Math.abs(a));
-const moneyText = (d, money) => money === 'usd' ? 'US dollars at the official rate of each month' : money === 'actual' ? 'kwacha, as reported' : `kwacha, in ${d.base} prices (adjusted for inflation)`;
+export const moneyText = (d, money) => money === 'usd' ? 'US dollars at the official rate of each month' : money === 'actual' ? 'kwacha, as reported' : `kwacha, in ${d.base} prices (adjusted for inflation)`;
 function check(input){
   const ind = INDICATORS[input.indicator];
   if (!ind) throw new Bad(`Unknown indicator. Use one of: ${Object.keys(INDICATORS).join(', ')}`);

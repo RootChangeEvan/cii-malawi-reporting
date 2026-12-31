@@ -40,7 +40,7 @@
         <textarea id="q" rows="1" maxlength="2000" placeholder="Ask a question"></textarea>
         <button class="btn" id="send">Ask</button>
       </form>
-      <p class="note">Answers are written by Claude from group figures only, so check them before you share them. Questions are saved for the team, so please don't type family names or phone numbers. <button class="link" id="restart" type="button" hidden>Start a new conversation</button></p>
+      <p class="note">Answers are written by Claude from group figures and family journals, never naming a family. Check them before you share them. Questions are saved for the team, so please don't type family names or phone numbers. <button class="link" id="restart" type="button" hidden>Start a new conversation</button></p>
       </div>
     </div>
 
@@ -63,9 +63,8 @@ const STARTERS = [
   ['Debt', ['Is debt becoming a problem for any group?', 'What happens to debt after each investment?']],
   ['Test what we think', ['Which insights in the log are weakest, and what would settle them?', 'What should we ask families next, and why?']],
 ];
-// Not a secret: it opens the page for anyone while the "CII team" row in
-// explore_access is active. Set that row's active to false to go back to private links.
-const OPEN = 'open-to-everyone-until-shared-outside-the-team';
+// No link, no access: the function refuses an empty one and the page says how to get in.
+const OPEN = '';
 let token = '', insights = [], ready = false, busy = false, view = 'ask';
 const turns = [];   // {q, a, next, figures, logged:[no], error, status}
 
@@ -132,7 +131,7 @@ function figure(f){
       const lg = el('div', {class:'legend'}); if (f.series.length > 1) f.series.forEach((s, i) => { const sp = el('span'), k = el('i'); k.style.background = COLORS[i]; sp.append(k, document.createTextNode(s.name)); lg.append(sp); }); holder.before(lg);
       box.draw = () => {
         if (holder.childNodes.length || !holder.clientWidth) return;
-        const ind = indOf(f.indicator), xs = []; for (let m = months[0]; m <= months.at(-1); m = mAdd(m, 1)) xs.push(m);
+        const ind = indOf(f.indicator) || {unit: f.money ? 'MWK' : f.unit}, xs = []; for (let m = months[0]; m <= months.at(-1); m = mAdd(m, 1)) xs.push(m);
         drawPlot(holder, f.series.map((s, i) => ({name:s.name, color:COLORS[i], pts:s.points.map(p => ({x:p.month, m:p.month, v:p.value}))})),
           {xs, ...scaleFor(f.series.flatMap(s => s.points.map(p => p.value)), ind), ind, H:240, named:f.series.length > 1});
       };
@@ -142,6 +141,16 @@ function figure(f){
     box.append(table(['', 'Before', 'After', 'Change'], f.rows.map(r => [r.families == null ? r.name : `${r.name}\n${r.families} families`, `${val(r.before, f)}\n${months(r.before_months)}`, `${val(r.after, f)}\n${months(r.after_months)}`,
       f.money ? (r.change_percent == null ? '–' : signed(r.change_percent) + '%') : r.difference == null ? '–' : Math.abs(r.difference) < (f.unit === 'out of 10' || f.unit === 'people' ? 0.3 : 3) ? 'similar' : r.difference > 0 ? 'up' : 'down'])));
     f.rows.filter(r => r.note).forEach(r => box.append(el('p', {class:'note'}, `${r.name}: ${r.note}.`)));
+  } else if (f.kind === 'families'){
+    const amount = v => v == null ? '–' : signed(v) + (f.change_unit === '%' ? '%' : '');
+    box.append(el('p', {class:'note'}, `Families sorted by ${f.split_by}.`), table(['', 'Start', 'Latest', 'Typical change', 'Went up', 'Went down'], f.rows.map(r => [`${r.name}\n${r.families} families`, val(r.before, f), val(r.after, f), amount(r.typical_change), ...(r.went_up == null ? ['–', '–'] : [`${r.went_up} of ${r.families_with_change}`, `${r.went_down} of ${r.families_with_change}`])])), el('p', {class:'note'}, f.note));
+    if (f.by_chance_percent != null) box.append(el('p', {class:'note'}, `Sorting the same families at random gives differences this big about ${f.by_chance_percent}% of the time.`));
+  } else if (f.kind === 'spread'){
+    box.append(el('p', {class:'note'}, months(f.months[0] === f.months[1] ? f.months[0] : f.months.join(' to '))), table(['', 'Lower quarter', 'Middle family', 'Upper quarter', 'Average'], f.rows.map(r => [`${r.name}\n${r.families} families`, ...['lower_quarter', 'middle', 'upper_quarter', 'average'].map(k => val(r[k], f))])), el('p', {class:'note'}, f.note));
+  } else if (f.kind === 'words'){
+    box.append(table(['Word', 'Families using it'], f.common_words.slice(0, 25).map(w => [w.word, `${w.families} of ${f.families_answering}`])));
+  } else if (f.kind === 'mentions'){
+    box.append(table(['', 'Families mentioning it', 'Families answering'], f.rows.map(r => [r.name, String(r.families_mentioning), String(r.families_answering)])));
   } else {
     box.append(el('p', {class:'note'}, monthsText(f.months)), table(['', f.label, f.money ? `Compared with ${f.compared_with}` : 'Families', ...(f.money ? ['Families'] : [])],
       f.rows.map(r => [r.name, val(r.value, f), ...(f.money ? [r.name === f.compared_with ? '–' : signed(r.percent_vs_compared) + '%'] : []), String(r.families)])));
@@ -307,7 +316,6 @@ $('logFilter').addEventListener('change', renderLog);
   const m = /[#&]k=([\w-]+)/.exec(location.hash);
   try { if (m) localStorage.setItem(KEY, m[1]); token = localStorage.getItem(KEY) || ''; } catch(_){}
   if (m){ token = m[1]; history.replaceState(null, '', location.pathname + location.search); }
-  token ||= OPEN;
   try {
     const s = await callJson({action:'start'}); insights = s.insights; ready = s.ready;
     $('app').hidden = false; $('notReady').hidden = ready;
