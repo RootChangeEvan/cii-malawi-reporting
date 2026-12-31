@@ -134,7 +134,7 @@ const TOOLS: any[] = [
   { name: "log_insight", description: "Add a finding to the insight log, or suggest a new version of an existing one (updates_no). Never about a single family.",
     input_schema: { type: "object", properties: {
       title: { type: "string", description: "the finding in one plain sentence, under 100 characters" },
-      theme: { type: "string", enum: ["Income, savings and support", "Debt", "What sets groups apart", "Other"] },
+      theme: { type: "string", enum: ["Savings", "Income", "Debt", "Family life", "Businesses and earners", "Groups"], description: "the topic a person would look under; Groups is for how named groups differ, Family life for needs, health, help and dependants" },
       question: { type: "string", description: "the question it answers, in the person's words" },
       found: { type: "string", description: "what we found, with the figures" },
       evidence: { type: "string", description: "months, groups and number of families it rests on, and its weak points" },
