@@ -70,6 +70,15 @@ The CII team asks questions in plain words, and Claude answers from the group fi
 - **Figures:** `supabase/functions/cii-explore/figures.js` does the sums, with the same rules as `cii-core.js`. Change them together, then run `node --test supabase/functions/cii-explore/figures.test.mjs`.
 - **What is saved:** every question and answer, with the figures behind it (`explore_questions`), and the insights (`insights`). None of it can be read with the publishable key, and none of it belongs in this public repository.
 
+### Rechecking insights when new journals arrive
+- Once a day the database asks the function whether the group figures have changed since the last check. If nothing has, it stops there and Claude is not used.
+- It rechecks when a new month counts for a cohort (75% of families in every group), or when a month already checked moves by a tenth or more in income, savings or debt burden. New months added to `data/history-2023-2025.json` count too.
+- Claude tests each open insight and records: still holds, weaker, no longer holds, or can't be tested. A verdict must rest on figures that reach the new months. Insights built on single families' journals usually can't be tested, because the function only sees group figures.
+- Nothing changes by itself. Doubts show at the top of the insight log, with suggested wording, and a person uses it, keeps the insight, edits it or drops it. Until then, answers mention the doubt.
+- Results are kept in `explore_rechecks`. After three failed tries in a week it pauses. To stop it: `select cron.unschedule('cii-recheck');`.
+- `recheck.js` decides what is new; run `node --test supabase/functions/cii-explore/recheck.test.mjs`.
+- To switch it on, in this order: apply `db/006_recheck.sql`, deploy the function, apply `db/007_recheck_schedule.sql`.
+
 ### Setup
 1. Apply `db/005_explore.sql`. Load the first insights from the private seed file kept in the project folder.
 2. Deploy `supabase/functions/cii-explore` with JWT verification off (the function checks the private link itself).
