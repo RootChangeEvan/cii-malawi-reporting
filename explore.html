@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=6">
+<link rel="stylesheet" href="cii.css?v=7">
 <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
@@ -25,7 +25,8 @@
   </section>
 
   <div id="app" hidden>
-    <aside class="card starters" aria-labelledby="startHead"><h2 id="startHead">Where would you like to start?</h2><div id="starters"></div></aside>
+    <aside class="card starters" id="startMap" aria-labelledby="startHead"><h2 id="startHead">Where would you like to start?</h2><div id="starters"></div></aside>
+    <aside class="card logmap" id="logMap" aria-labelledby="mapHead" hidden><h2 id="mapHead">Find an insight</h2><div id="map"></div><p class="note"><span class="sure s2" aria-hidden="true"><i></i><i></i><i></i></span>How sure we are, low to high</p></aside>
     <div class="talk">
     <div class="seg views" role="group" aria-label="Choose a view"><button type="button" data-view="ask">Ask a question</button><button type="button" data-view="log">Insight log <span id="newCount"></span></button></div>
 
@@ -183,7 +184,33 @@ async function save(card, insight, note){
   try { insights = (await callJson({action:'save_insight', no:+card.dataset.no, insight, note})).insights; renderLog(); renderThread(); }
   catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
+/* the panel beside the log: one section open at a time and five headlines at a time, so it fits a laptop window */
+const MAP_PAGE = 5, map = {open:null, page:0, at:0};
+function mapSections(){
+  const on = insights.filter(i => i.status !== 'Dropped');
+  return [['Key insights', on.filter(i => i.key_order).sort((a, b) => a.key_order - b.key_order)], ['To check', on.filter(i => i.status === 'New')],
+    ...[...new Set(on.map(i => i.theme))].map(t => [t, on.filter(i => i.theme === t)])].filter(([, xs]) => xs.length);
+}
+function renderMap(){
+  const secs = mapSections(); map.open ??= matchMedia('(max-width:860px)').matches ? '' : secs[0]?.[0];
+  $('map').replaceChildren(...secs.map(([name, xs]) => {
+    const on = map.open === name, box = el('div', {class:'msec'}), b = el('button', {type:'button', class:'mhead', 'data-sec':name, 'aria-expanded':String(on)}, name);
+    b.append(el('span', {class: name === 'To check' ? 'n new' : 'n'}, String(xs.length))); box.append(el('h3')); box.firstChild.append(b);
+    if (!on) return box;
+    const last = Math.ceil(xs.length / MAP_PAGE) - 1; map.page = Math.min(map.page, last);
+    const ul = el('ul'), from = map.page * MAP_PAGE;
+    xs.slice(from, from + MAP_PAGE).forEach(i => {
+      const li = el('li'), a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}), dots = el('span', {class:'sure s' + (['Low', 'Medium', 'High'].indexOf(i.how_sure) + 1), role:'img', 'aria-label':'How sure: ' + i.how_sure.toLowerCase()});
+      dots.append(el('i'), el('i'), el('i')); a.append(el('span', {class:'t'}, i.headline || i.title), dots); if (map.at === i.no) a.setAttribute('aria-current', 'true'); li.append(a); ul.append(li);
+    });
+    box.append(ul);
+    if (last){ const p = el('div', {class:'mpage'}), go = (d, t, off) => { const x = el('button', {type:'button', class:'link', 'data-page':d}, t); x.disabled = off; return x; };
+      p.append(go(-1, 'Back', !map.page), el('span', {}, `${from + 1} to ${Math.min(from + MAP_PAGE, xs.length)} of ${xs.length}`), go(1, 'Next', map.page === last)); box.append(p); }
+    return box;
+  }));
+}
 function renderLog(){
+  renderMap();
   const n = insights.filter(i => i.status === 'New').length; $('newCount').textContent = n ? `(${n} new)` : '';
   const f = $('logFilter').value, list = insights.filter(i => f === 'open' ? i.status !== 'Dropped' : i.status === f), box = $('log'); box.replaceChildren();
   const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(insightCard)); };
@@ -233,16 +260,19 @@ async function ask(q){
 }
 
 /* ---------------------------------------------------------------- page */
-function setView(v){ view = v; $('app').classList.toggle('logging', v === 'log'); $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function setView(v){ view = v; $('app').classList.toggle('logging', v === 'log'); $('startMap').hidden = v === 'log'; $('logMap').hidden = v !== 'log'; $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 function grow(){ const q = $('q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 160) + 'px'; }
 function goTo(no){
+  map.at = +no;
   setView('log'); const i = insights.find(x => x.no === +no); if (!i) return;
   $('logFilter').value = i.status === 'Dropped' ? 'Dropped' : 'open'; renderLog();
-  const c = document.querySelector(`#log [data-no="${i.no}"]`); if (c){ const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'center'}); }
+  const c = document.querySelector(`#log [data-no="${i.no}"]`); if (c){ const d = c.querySelector('details'); if (d) d.open = true; document.querySelectorAll('.found').forEach(x => x.classList.remove('found')); c.classList.add('found'); c.scrollIntoView({block:'start'}); }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.view) setView(b.dataset.view);
+  else if (b.dataset.sec){ map.open = map.open === b.dataset.sec ? '' : b.dataset.sec; map.page = 0; renderMap(); [...document.querySelectorAll('.mhead')].find(x => x.dataset.sec === b.dataset.sec).focus(); }
+  else if (b.dataset.page){ const d = b.dataset.page; map.page += +d; renderMap(); (document.querySelector(`.mpage [data-page="${d}"]:enabled`) || document.querySelector('.mpage button:enabled')).focus(); }
   else if (b.dataset.q) ask(b.dataset.q);
   else if (b.dataset.goto) goTo(b.dataset.goto);
   else if (b.dataset.retry){ if (!busy) ask(turns.splice(+b.dataset.retry, 1)[0].q); }
@@ -263,9 +293,9 @@ $('q').addEventListener('input', grow);
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); ask($('q').value); } });
 $('logFilter').addEventListener('change', renderLog);
 {
-  // A sidebar taller than the window scrolls with the page until its last question shows, then stays put.
-  const side = document.querySelector('.starters'), fit = () => side.style.setProperty('--side-top', Math.min(16, innerHeight - side.offsetHeight - 16) + 'px');
-  new ResizeObserver(fit).observe(side); window.addEventListener('resize', fit);
+  // A panel taller than the window scrolls with the page until its last line shows, then stays put.
+  const sides = [$('startMap'), $('logMap')], fit = () => sides.forEach(s => s.style.setProperty('--side-top', Math.min(16, innerHeight - s.offsetHeight - 16) + 'px')), ro = new ResizeObserver(fit);
+  sides.forEach(s => ro.observe(s)); window.addEventListener('resize', fit);
 }
 {
   const starter = q => el('button', {type:'button', class:'starter', 'data-q':q}, q);
