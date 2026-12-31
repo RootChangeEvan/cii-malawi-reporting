@@ -49,6 +49,7 @@ main.lift{margin-top:-90px}
 .card{margin:0 0 20px}
 .card h2,h2.sec{font-size:22px;font-weight:700;margin:0 0 4px;line-height:1.25}
 h2.sec{margin-top:36px}
+#log>h2.sec:first-child{margin-top:12px} #dropped{margin-top:8px}
 .card .sub,p.secsub{color:var(--text-secondary);font-size:15px;margin:0 0 16px;max-width:78ch}
 .intro{font-size:18px;margin:32px 0 20px;max-width:70ch}
 .note{font-size:14px;color:var(--text-secondary);max-width:90ch}
