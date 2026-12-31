@@ -58,3 +58,5 @@ footer{font-size:14px;color:var(--ink2);padding-bottom:40px}
 .all table{font-size:14px}.all td:first-child{position:sticky;left:0;background:var(--card)}.all .scroll{max-height:460px;overflow:auto}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px}.top a{color:#fff;font-weight:600;font-size:15px;padding:10px 0}
 .links{display:flex;flex-wrap:wrap;gap:0 22px}
+.links a[aria-current]{color:var(--sun);text-decoration:none}
+main.explore{margin-top:-54px}   /* only the view switch and the top of the sidebar sit on the green */

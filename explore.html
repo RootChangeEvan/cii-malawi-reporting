@@ -9,40 +9,38 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=4">
+<link rel="stylesheet" href="cii.css?v=5">
+<link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
-<div class="shell">
-<div class="side"><div class="side-in">
-  <div class="brand">CII Malawi</div>
-  <nav aria-label="Pages"><a href="dashboard.html">Dashboard</a><a href="explore.html" aria-current="page">Explore the Evidence</a></nav>
-  <div class="gl starters" id="sideStarters" role="group" aria-label="Questions to start with" hidden></div>
+<div class="band"><div class="in">
+<div class="top"><div class="brand">CII Malawi</div><span class="links"><a href="timeline.html">Timeline</a><a href="explore.html" aria-current="page">Explore the Evidence</a></span></div>
+<nav aria-label="Pages" class="pages"><a href="dashboard.html#savings">Savings</a><a href="dashboard.html#income">Income</a><a href="dashboard.html#debt">Debt</a><a href="dashboard.html#life">Family life</a></nav>
+<h1>Explore the Evidence</h1><p class="lede">Ask what the family journals show. Findings worth keeping go into the insight log, and later answers build on them.</p>
 </div></div>
-<main class="explore">
-  <h1>Explore the Evidence</h1>
-  <p class="secsub">Ask what the family journals show. Findings worth keeping go into the insight log, and later answers build on them.</p>
-
+<main class="in explore">
   <section class="card" id="locked" hidden>
     <h2>This page is for the CII team</h2>
     <p class="plain" id="lockedText">Open it with the private link you were sent. You only need the link once on each device.</p>
   </section>
 
   <div id="app" hidden>
+    <aside class="card starters" aria-labelledby="startHead"><h2 id="startHead">Where would you like to start?</h2><div id="starters"></div></aside>
+    <div class="talk">
     <div class="seg views" role="group" aria-label="Choose a view"><button type="button" data-view="ask">Ask a question</button><button type="button" data-view="log">Insight log <span id="newCount"></span></button></div>
 
     <div id="askView">
       <p class="banner" id="notReady" hidden>Questions aren't switched on yet: the Claude API key still has to be added in Supabase. The insight log works now.</p>
-      <section class="card" id="empty">
-        <h2>Where would you like to start?</h2>
-        <div id="starters"></div>
-      </section>
       <div id="thread" aria-live="polite"></div>
+      <div class="askbox">
+      <h2 id="ownHead">Ask your own question</h2>
       <form class="askbar" id="askForm">
         <label class="vh" for="q">Your question</label>
         <textarea id="q" rows="1" maxlength="2000" placeholder="Ask a question"></textarea>
         <button class="btn" id="send">Ask</button>
       </form>
       <p class="note">Answers are written by Claude from group figures only, so check them before you share them. Questions are saved for the team, so please don't type family names or phone numbers. <button class="link" id="restart" type="button" hidden>Start a new conversation</button></p>
+      </div>
     </div>
 
     <div id="logView" hidden>
@@ -50,9 +48,9 @@
       <div id="log"></div>
       <p class="note"><b>New</b> insights were written by Claude and need a person to check them. A <b>lead</b> is worth following up. <b>Confirmed</b> means new journals or families' answers back it up. <b>Revised</b> means it changed after a closer look. "How sure" is about the finding as worded, not whether CII caused it.</p>
     </div>
+    </div>
   </div>
 </main>
-</div>
 
 <script src="cii-core.js?v=5"></script>
 <script>
@@ -77,7 +75,7 @@ async function call(body){
   return r;
 }
 async function callJson(body){ const r = await call(body), j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Try again in a minute.'); return j; }
-function lock(text){ $('app').hidden = $('sideStarters').hidden = true; $('locked').hidden = false; if (text) $('lockedText').textContent = text; }
+function lock(text){ $('app').hidden = true; $('locked').hidden = false; if (text) $('lockedText').textContent = text; }
 
 /* ------------------------------------------------------- answer as text
    A small safe reader for the answer's formatting: every word goes in as text. */
@@ -197,7 +195,7 @@ function renderLog(){
 /* --------------------------------------------------------- conversation */
 function renderThread(){
   const open = new Set([...document.querySelectorAll('#thread details.figs[open]')].map(d => d.dataset.t));
-  $('empty').hidden = turns.length > 0; $('sideStarters').hidden = !turns.length; $('restart').hidden = !turns.length;
+  $('app').classList.toggle('talking', turns.length > 0); $('ownHead').hidden = turns.length > 0; $('restart').hidden = !turns.length;
   $('thread').replaceChildren(...turns.map((t, k) => {
     const box = el('section', {class:'turn'}); box.append(el('h2', {class:'asked'}, t.q));
     const c = el('div', {class:'card'}); box.append(c);
@@ -235,7 +233,7 @@ async function ask(q){
 }
 
 /* ---------------------------------------------------------------- page */
-function setView(v){ view = v; $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function setView(v){ view = v; $('app').classList.toggle('logging', v === 'log'); $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 function grow(){ const q = $('q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 160) + 'px'; }
 function goTo(no){
   setView('log'); const i = insights.find(x => x.no === +no); if (!i) return;
@@ -266,7 +264,7 @@ $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey &
 $('logFilter').addEventListener('change', renderLog);
 {
   const starter = q => el('button', {type:'button', class:'starter', 'data-q':q}, q);
-  STARTERS.forEach(([t, qs]) => { const g = el('div', {class:'sgroup'}); g.append(el('h3', {}, t), ...qs.map(starter)); $('starters').append(g); $('sideStarters').append(el('b', {}, t), ...qs.map(q => el('button', {type:'button', 'data-q':q}, q))); });
+  STARTERS.forEach(([t, qs]) => { const g = el('div', {class:'sgroup'}); g.append(el('h3', {}, t), ...qs.map(starter)); $('starters').append(g); });
 }
 (async () => {
   // a private link is explore.html#k=...; keep it on this device and take it out of the address bar
