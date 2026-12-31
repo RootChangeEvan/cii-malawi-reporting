@@ -4,6 +4,7 @@ Files:
 - `index.html`: the monthly family journal form (English and draft Chichewa). It's one small page, about 18 KB when compressed.
 - `sw.js`, `manifest.webmanifest`, `icon.svg`: these let the form open with no signal and be added to a phone's home screen.
 - `db/001_schema.sql`, then `db/002_dashboard_rows.sql`, then `db/003_review_fixes.sql`: the database for a new Supabase project, kept separate from STAR.
+- `db/008_past_journals.sql`: room for the past family journals (June 2023 to April 2025). Applied and loaded on 31 Dec 2026; the journals themselves are never kept in this repository. The public pages leave them out.
 
 ## How people use it
 - **Families** get their own link on WhatsApp: `https://<site>/index.html?t=<family access_token>`. It opens only that family's journal.
