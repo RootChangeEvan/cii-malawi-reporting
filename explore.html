@@ -185,10 +185,11 @@ async function save(card, insight, note){
   catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
 /* the panel beside the log: one section open at a time and five headlines at a time, so it fits a laptop window */
+const KEY_INSIGHTS = [1, 18, 25, 8, 38];   // chosen by Evan, in the order shown
 const MAP_PAGE = 5, map = {open:null, page:0, at:0};
 function mapSections(){
   const on = insights.filter(i => i.status !== 'Dropped');
-  return [['Key insights', on.filter(i => i.key_order).sort((a, b) => a.key_order - b.key_order)], ['To check', on.filter(i => i.status === 'New')],
+  return [['Key insights', KEY_INSIGHTS.map(n => on.find(i => i.no === n)).filter(Boolean)], ['To check', on.filter(i => i.status === 'New')],
     ...[...new Set(on.map(i => i.theme))].map(t => [t, on.filter(i => i.theme === t)])].filter(([, xs]) => xs.length);
 }
 function renderMap(){
@@ -201,7 +202,7 @@ function renderMap(){
     const ul = el('ul'), from = map.page * MAP_PAGE;
     xs.slice(from, from + MAP_PAGE).forEach(i => {
       const li = el('li'), a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}), dots = el('span', {class:'sure s' + (['Low', 'Medium', 'High'].indexOf(i.how_sure) + 1), role:'img', 'aria-label':'How sure: ' + i.how_sure.toLowerCase()});
-      dots.append(el('i'), el('i'), el('i')); a.append(el('span', {class:'t'}, i.headline || i.title), dots); if (map.at === i.no) a.setAttribute('aria-current', 'true'); li.append(a); ul.append(li);
+      dots.append(el('i'), el('i'), el('i')); a.append(el('span', {class:'t'}, i.title), dots); if (map.at === i.no) a.setAttribute('aria-current', 'true'); li.append(a); ul.append(li);
     });
     box.append(ul);
     if (last){ const p = el('div', {class:'mpage'}), go = (d, t, off) => { const x = el('button', {type:'button', class:'link', 'data-page':d}, t); x.disabled = off; return x; };
