@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=7">
+<link rel="stylesheet" href="cii.css?v=8">
 <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body class="viz-root">
@@ -26,7 +26,7 @@
 
   <div id="app" hidden>
     <aside class="card starters" id="startMap" aria-labelledby="startHead"><h2 id="startHead">Where would you like to start?</h2><div id="starters"></div></aside>
-    <aside class="card logmap" id="logMap" aria-labelledby="mapHead" hidden><h2 id="mapHead">Find an insight</h2><div id="map"></div><p class="note"><span class="sure s2" aria-hidden="true"><i></i><i></i><i></i></span>How sure we are, low to high</p></aside>
+    <aside class="card logmap" id="logMap" aria-labelledby="mapHead" hidden><h2 id="mapHead">Find an insight</h2><label class="vh" for="find">Search the insights</label><input type="search" id="find" placeholder="Try business or Tadala" autocomplete="off"><p class="vh" id="found" role="status"></p><div id="map"></div></aside>
     <div class="talk">
     <div class="seg views" role="group" aria-label="Choose a view"><button type="button" data-view="ask">Ask a question</button><button type="button" data-view="log">Insight log <span id="newCount"></span></button></div>
 
@@ -193,31 +193,60 @@ async function save(card, insight, note){
   try { insights = (await callJson({action:'save_insight', no:+card.dataset.no, insight, note})).insights; renderLog(); renderThread(); }
   catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
-/* the panel beside the log: one section open at a time and five headlines at a time, so it fits a laptop window */
+/* the panel beside the log: search on top, then the key insights, then every topic with its full list */
 const KEY_INSIGHTS = [1, 18, 25, 8, 38];   // chosen by Evan, in the order shown
-const MAP_PAGE = 5, map = {open:null, page:0, at:0};
-function mapSections(){
-  const on = insights.filter(i => i.status !== 'Dropped');
-  return [['Key insights', KEY_INSIGHTS.map(n => on.find(i => i.no === n)).filter(Boolean)], ['To check', on.filter(i => i.status === 'New')],
-    ...[...new Set(on.map(i => i.theme))].map(t => [t, on.filter(i => i.theme === t)])].filter(([, xs]) => xs.length);
+const TOPICS = ['Savings', 'Income', 'Debt', 'Family life', 'Businesses and earners', 'Groups'];   // the same list is in the cii-explore function
+const map = {open:'', at:0};
+const topicsOf = xs => [...new Set([...TOPICS, ...xs.map(i => i.theme)])].map(t => [t, xs.filter(i => i.theme === t)]).filter(([, g]) => g.length);
+// A word matches from its start, and plurals match singulars: "businesses" finds "business".
+const stem = w => w.length > 4 ? w.replace(/(ss)es$|([^s])s$/, '$1$2') : w;
+const plainText = t => t.replace(/[‘’]/g, "'").toLowerCase();
+const finder = w => new RegExp("(?<![\\p{L}\\p{N}])" + stem(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^(wom|m)[ae]n$/, '$1[ae]n(?!\\p{L})') + (/\d$/.test(w) ? '(?![\\d,.]*\\d)' : ''), 'u');   // "women" finds "woman"; "Cohort 1" does not find "18"
+function search(q){
+  const ws = (plainText(q).match(/[\p{L}\p{N}$%'.,-]+/gu) || []).map(w => w.replace(/^[.,'-]+|[.,'-]+$/g, '')).filter(Boolean).map(finder), titles = [], details = [];
+  if (ws.length) insights.filter(i => i.status !== 'Dropped').forEach(i => {
+    if (ws.every(w => w.test(plainText(i.title)))) return titles.push([i]);
+    const parts = [i.found, i.evidence, i.question, i.would_change], all = plainText([i.title, i.theme, ...parts].join(' \n '));
+    if (!ws.every(w => w.test(all))) return;
+    // show the words around the first match that the headline doesn't have
+    const w = ws.find(x => !x.test(plainText(i.title))), p = parts.find(t => w.test(plainText(t)));
+    let bit = ''; if (p){ const at = plainText(p).search(w), from = at < 30 ? 0 : p.lastIndexOf(' ', at - 20) + 1, cut = p.slice(from, from + 80); bit = (from ? '… ' : '') + (from + 80 < p.length ? cut.replace(/\s\S*$/, '') + ' …' : cut); }
+    details.push([i, bit]);
+  });
+  return [['In the headline', titles], ['In the details', details]].filter(([, xs]) => xs.length);
+}
+function mapItem(i, bit){
+  const a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}, i.title), mark = i.status === 'New' ? 'To check' : i.status === 'Confirmed' ? 'Confirmed' : i.how_sure === 'Low' ? 'Early sign' : '';
+  if (mark) a.append(' ', el('span', {class:'mark ' + (mark === 'Confirmed' ? 'yes' : mark === 'To check' ? 'new' : '')}, mark));
+  if (bit) a.append(el('small', {}, bit));
+  if (map.at === i.no) a.setAttribute('aria-current', 'true');
+  const li = el('li'); li.append(a); return li;
 }
 function renderMap(){
-  const secs = mapSections(); map.open ??= matchMedia('(max-width:860px)').matches ? '' : secs[0]?.[0];
-  $('map').replaceChildren(...secs.map(([name, xs]) => {
-    const on = map.open === name, box = el('div', {class:'msec'}), b = el('button', {type:'button', class:'mhead', 'data-sec':name, 'aria-expanded':String(on)}, name);
-    b.append(el('span', {class: name === 'To check' ? 'n new' : 'n'}, String(xs.length))); box.append(el('h3')); box.firstChild.append(b);
-    if (!on) return box;
-    const last = Math.ceil(xs.length / MAP_PAGE) - 1; map.page = Math.min(map.page, last);
-    const ul = el('ul'), from = map.page * MAP_PAGE;
-    xs.slice(from, from + MAP_PAGE).forEach(i => {
-      const li = el('li'), a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}), dots = el('span', {class:'sure s' + (['Low', 'Medium', 'High'].indexOf(i.how_sure) + 1), role:'img', 'aria-label':'How sure: ' + i.how_sure.toLowerCase()});
-      dots.append(el('i'), el('i'), el('i')); a.append(el('span', {class:'t'}, i.title), dots); if (map.at === i.no) a.setAttribute('aria-current', 'true'); li.append(a); ul.append(li);
-    });
-    box.append(ul);
-    if (last){ const p = el('div', {class:'mpage'}), go = (d, t, off) => { const x = el('button', {type:'button', class:'link', 'data-page':d}, t); x.disabled = off; return x; };
-      p.append(go(-1, 'Back', !map.page), el('span', {}, `${from + 1} to ${Math.min(from + MAP_PAGE, xs.length)} of ${xs.length}`), go(1, 'Next', map.page === last)); box.append(p); }
-    return box;
-  }));
+  const box = $('map'), at = box.scrollTop, q = $('find').value.trim(), on = insights.filter(i => i.status !== 'Dropped');
+  const list = xs => { const ul = el('ul'); ul.append(...xs.map(x => mapItem(...x))); return ul; };
+  const still = (name, xs) => { const s = el('div', {class:'msec'}); s.append(el('h3', {class:'mhead'}, name), list(xs)); return s; };
+  if (q){
+    const hits = search(q), n = hits.reduce((t, [, xs]) => t + xs.length, 0), say = n ? `${n} ${n === 1 ? 'insight' : 'insights'} found` : `Nothing in the log matches “${q}”. Try one word, or a group's name.`;
+    $('found').textContent = say; box.replaceChildren(el('p', {class:'note', 'aria-hidden':'true'}, say), ...hits.map(h => still(...h)));
+  } else {
+    $('found').textContent = '';
+    const fold = ([name, xs]) => {
+      const open = map.open === name, s = el('div', {class:'msec'}), h = el('h3'), b = el('button', {type:'button', class:'mhead', 'data-sec':name, 'aria-expanded':String(open)}, name);
+      b.append(el('span', {class: name === 'To check' ? 'n new' : 'n'}, String(xs.length))); h.append(b); s.append(h); if (open) s.append(list(xs.map(i => [i]))); return s;
+    };
+    const key = KEY_INSIGHTS.map(n => on.find(i => i.no === n)).filter(Boolean), fresh = on.filter(i => i.status === 'New');
+    box.replaceChildren(...(key.length ? [still('Key insights', key.map(i => [i]))] : []), ...(fresh.length ? [['To check', fresh]] : []).concat(topicsOf(on)).map(fold));
+  }
+  box.scrollTop = at; moreBelow();
+}
+// a soft edge at the bottom shows that the list goes on
+function moreBelow(){ const b = $('map'); b.classList.toggle('more-below', b.scrollHeight - b.scrollTop - b.clientHeight > 4); }
+function openTopic(name){
+  map.open = map.open === name ? '' : name; renderMap();
+  const b = [...document.querySelectorAll('button.mhead')].find(x => x.dataset.sec === name); b.focus({preventScroll:true});
+  // bring the opened list into view, without pushing its own heading off the top
+  const box = $('map').getBoundingClientRect(), s = b.closest('.msec').getBoundingClientRect(); if (map.open && s.bottom > box.bottom) $('map').scrollTop += Math.min(s.bottom - box.bottom, s.top - box.top);
 }
 function renderLog(){
   renderMap();
@@ -225,7 +254,7 @@ function renderLog(){
   const f = $('logFilter').value, list = insights.filter(i => f === 'open' ? i.status !== 'Dropped' : i.status === f), box = $('log'); box.replaceChildren();
   const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(insightCard)); };
   group('New, to check', list.filter(i => i.status === 'New'));
-  [...new Set(list.map(i => i.theme))].forEach(t => group(t, list.filter(i => i.theme === t && i.status !== 'New')));
+  topicsOf(list.filter(i => i.status !== 'New')).forEach(g => group(...g));
   if (!list.length) box.append(el('p', {class:'card'}, insights.length ? 'Nothing here with that status.' : 'No insights yet. They appear here as you ask questions.'));
 }
 
@@ -270,7 +299,7 @@ async function ask(q){
 }
 
 /* ---------------------------------------------------------------- page */
-function setView(v){ view = v; $('app').classList.toggle('logging', v === 'log'); $('startMap').hidden = v === 'log'; $('logMap').hidden = v !== 'log'; $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function setView(v){ view = v; $('app').classList.toggle('logging', v === 'log'); $('startMap').hidden = v === 'log'; $('logMap').hidden = v !== 'log'; moreBelow(); $('askView').hidden = v !== 'ask'; $('logView').hidden = v !== 'log'; document.querySelectorAll('.views button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 function grow(){ const q = $('q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 160) + 'px'; }
 function goTo(no){
   map.at = +no;
@@ -281,8 +310,7 @@ function goTo(no){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.view) setView(b.dataset.view);
-  else if (b.dataset.sec){ map.open = map.open === b.dataset.sec ? '' : b.dataset.sec; map.page = 0; renderMap(); [...document.querySelectorAll('.mhead')].find(x => x.dataset.sec === b.dataset.sec).focus(); }
-  else if (b.dataset.page){ const d = b.dataset.page; map.page += +d; renderMap(); (document.querySelector(`.mpage [data-page="${d}"]:enabled`) || document.querySelector('.mpage button:enabled')).focus(); }
+  else if (b.dataset.sec) openTopic(b.dataset.sec);
   else if (b.dataset.q) ask(b.dataset.q);
   else if (b.dataset.goto) goTo(b.dataset.goto);
   else if (b.dataset.retry){ if (!busy) ask(turns.splice(+b.dataset.retry, 1)[0].q); }
@@ -302,10 +330,12 @@ document.addEventListener('submit', e => {
 $('q').addEventListener('input', grow);
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); ask($('q').value); } });
 $('logFilter').addEventListener('change', renderLog);
+$('find').addEventListener('input', () => { $('map').scrollTop = 0; renderMap(); });
+$('map').addEventListener('scroll', moreBelow, {passive:true}); window.addEventListener('resize', moreBelow);
 {
-  // A panel taller than the window scrolls with the page until its last line shows, then stays put.
-  const sides = [$('startMap'), $('logMap')], fit = () => sides.forEach(s => s.style.setProperty('--side-top', Math.min(16, innerHeight - s.offsetHeight - 16) + 'px')), ro = new ResizeObserver(fit);
-  sides.forEach(s => ro.observe(s)); window.addEventListener('resize', fit);
+  // A sidebar taller than the window scrolls with the page until its last question shows, then stays put.
+  const side = $('startMap'), fit = () => side.style.setProperty('--side-top', Math.min(16, innerHeight - side.offsetHeight - 16) + 'px');
+  new ResizeObserver(fit).observe(side); window.addEventListener('resize', fit);
 }
 {
   const starter = q => el('button', {type:'button', class:'starter', 'data-q':q}, q);

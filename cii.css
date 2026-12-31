@@ -175,16 +175,17 @@ th:first-child,td:first-child{text-align:left} td{white-space:nowrap}
 .sgroup h3,.nexts h3{font-size:15px;margin:0 0 8px}
 .starter{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--wash);color:var(--text-primary);padding:12px 14px;min-height:46px;margin-top:8px;cursor:pointer;line-height:1.35}
 .starter:hover:enabled{box-shadow:inset 0 0 0 2px var(--brand)}
-.card.logmap{padding-block:18px} .logmap #map{margin:12px 0 0} .msec{border-top:1px solid var(--grid)} .msec h3{margin:0}
-.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;padding:4px 0;color:var(--text-primary);font-size:16px;font-weight:700;text-align:left;cursor:pointer}
-.mhead .n{flex:none;font-size:13px;min-width:28px;text-align:center;padding:2px 8px;border-radius:99px;background:var(--wash);font-variant-numeric:tabular-nums} .mhead .n.new{background:var(--sun);color:var(--on-sun)}
-.mhead:hover,.mitem:hover .t{text-decoration:underline;text-underline-offset:3px}
+.card.logmap{display:flex;flex-direction:column;top:16px;max-height:calc(100vh - 32px);padding:20px 0 8px} .logmap>*{flex:none} .logmap>h2{padding:0 24px}
+.logmap #find{font:inherit;margin:10px 24px 12px;min-height:44px;padding:8px 14px;border:1px solid var(--axis);border-radius:12px;background:var(--surface-1);color:var(--text-primary)}
+.logmap #map{flex:0 1 auto;min-height:0;overflow-y:auto;padding:0 24px 8px;scrollbar-width:thin;scrollbar-color:var(--axis) transparent} #map.more-below{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
+.msec{border-top:1px solid var(--grid)} .msec h3{margin:0} .logmap #map .note{margin:0 0 10px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;padding:4px 0;color:var(--text-primary);font-size:16px;font-weight:700;text-align:left} button.mhead{cursor:pointer}
+.mhead .n{flex:none;font-size:13px;min-width:28px;text-align:center;padding:2px 8px;border-radius:99px;background:var(--wash);font-variant-numeric:tabular-nums} .mhead .n.new,.mark.new{background:var(--sun);color:var(--on-sun)}
+button.mhead:hover,.mitem:hover{text-decoration:underline;text-underline-offset:3px}
 .msec ul{list-style:none;margin:0 -10px 8px;padding:0}
-.mitem{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;border:0;border-radius:12px;background:none;color:var(--text-primary);padding:4px 10px;font-size:15px;line-height:1.3;text-align:left;cursor:pointer}
-.mitem[aria-current]{background:var(--wash);font-weight:700}
-.sure{flex:none;display:inline-flex;gap:3px} .sure i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--brand)}
-.s1 i:nth-child(-n+1),.s2 i:nth-child(-n+2),.s3 i{background:var(--brand)} .logmap .note .sure{margin-right:8px}
-.mpage{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--text-secondary);padding-bottom:4px} .mpage .link:disabled{opacity:.4;cursor:default}
+.mitem{display:block;width:100%;min-height:36px;border:0;border-radius:12px;background:none;color:var(--text-primary);padding:7px 10px;font-size:15px;line-height:1.3;text-align:left;cursor:pointer}
+.mitem[aria-current]{background:var(--wash);font-weight:700} .mitem small{display:block;font-size:13px;font-weight:400;color:var(--text-secondary);margin-top:3px}
+.mark{display:inline-block;font-size:12px;font-weight:600;line-height:1.3;padding:1px 7px;border-radius:99px;background:var(--flat-bg);color:var(--flat);white-space:nowrap} .mark.yes{background:var(--good-bg);color:var(--good)}
 .ins{scroll-margin-top:16px} .ins.found{box-shadow:0 0 0 3px var(--sun)}
 .turn{scroll-margin-top:12px}
 .asked{font-size:20px;line-height:1.3;margin:28px 0 12px;overflow-wrap:anywhere}
@@ -211,7 +212,7 @@ textarea{font:inherit;font-weight:400;font-size:16px;width:100%;border:1px solid
 @media (max-width:860px){
   /* phones: the question box first, then the starters until a conversation begins */
   #app{grid-template-columns:minmax(0,1fr)} .starters{order:1;position:static;margin-top:20px}
-  #app.talking .starters{display:none} .logmap{position:static;margin-bottom:20px}
+  #app.talking .starters{display:none} .card.logmap{position:static;max-height:none;margin-bottom:20px} .logmap>h2{padding:0 16px} .logmap #find{margin-inline:16px} .logmap #map{overflow:visible;padding-inline:16px}
   .talk{display:contents} .views{order:-2;justify-self:start} .logmap{order:-1}
   #app:not(.talking) .askbox{padding:18px 16px;border-radius:20px}
   .stripcard{display:none} .phoneonly{display:block}
