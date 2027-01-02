@@ -259,7 +259,7 @@ function renderLog(){
   const fresh = insights.filter(i => i.status === 'New'), chosen = insights.find(i => i.no === map.at), rest = fresh.filter(i => i !== chosen);
   $('newCount').textContent = fresh.length ? `(${fresh.length} new)` : '';
   $('log').replaceChildren(...(chosen ? [insightCard(chosen)] : []), ...(rest.length ? [el('h2', {class:'sec'}, 'New, to check'), ...rest.map(i => insightCard(i))] : []));
-  $('logNote').hidden = !chosen && !rest.length;
+  $('logNote').hidden = !fresh.length;   // it explains how to check new insights
   if (!insights.length) $('log').append(el('p', {class:'card'}, 'No insights yet. They appear here as you ask questions.'));
 }
 
