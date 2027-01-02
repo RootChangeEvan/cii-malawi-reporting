@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06402b">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cii.css?v=10">
+<link rel="stylesheet" href="cii.css?v=11">
 <link rel="stylesheet" href="pages.css?v=11">
 </head>
 <body class="viz-root">
@@ -163,23 +163,28 @@ function figure(f){
 const TAGS = {New:'new', Lead:'', Confirmed:'g', Revised:'', Dropped:'n'};
 const PARTS = [['question', 'Question'], ['found', 'What we found'], ['evidence', 'Evidence'], ['would_change', 'What would confirm or change it']];
 const dayText = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
-function insightCard(i){
-  const c = el('article', {class:'ins', 'data-no':i.no}), h = el('div', {class:'ins-top'});
-  h.append(el('span', {class:'tag ' + TAGS[i.status]}, i.status === 'New' ? 'New, please check' : i.status), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${i.status === 'New' ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
-  c.append(h, el('h3', {}, i.title));
-  if (i.updates_no) c.append(el('p', {class:'note'}, `A suggested change to insight ${i.updates_no}. Keeping it updates that insight and leaves the old wording visible.`));
-  const body = el(i.status === 'New' ? 'div' : 'details', {class: i.status === 'New' ? '' : 'more'}); if (i.status !== 'New') body.append(el('summary', {}, 'Read the details'));
+// How an insight is marked in a list: only what stands out gets a word.
+function markOf(i){
+  const m = i.status === 'New' ? 'To check' : i.status === 'Confirmed' ? 'Confirmed' : i.how_sure === 'Low' ? 'Early sign' : '';
+  return m && el('span', {class:'mark ' + (m === 'Confirmed' ? 'yes' : m === 'To check' ? 'new' : '')}, m);
+}
+// New insights stand open, ready to check. Every other insight is its headline until it is opened.
+function insightCard(i, open = false){
+  const fresh = i.status === 'New', c = el('article', {class: fresh ? 'ins' : 'ins fold', 'data-no':i.no}), h = el('div', {class:'ins-top'}), body = el(fresh ? 'div' : 'details');
+  h.append(el('span', {class:'tag ' + TAGS[i.status]}, fresh ? 'New, please check' : i.status), el('span', {class:'note'}, `Insight ${i.no} · How sure: ${i.how_sure}${fresh ? '' : ' · Checked ' + word(i.last_checked.slice(0, 7))}`));
+  if (fresh) body.append(h, el('h3', {}, i.title));
+  else { const s = el('summary'), m = markOf(i); s.append(el('h3', {}, i.title)); if (m) s.append(m); body.append(s, h); body.open = open; }
+  if (i.updates_no) body.append(el('p', {class:'note'}, `A suggested change to insight ${i.updates_no}. Keeping it updates that insight and leaves the old wording visible.`));
   const dl = el('dl'); PARTS.forEach(([k, lab]) => dl.append(el('dt', {}, lab), el('dd', {}, i[k])));
   if (i.linked.length){ const dd = el('dd'); i.linked.forEach((n, k) => { if (k) dd.append(', '); inline(dd, 'insight ' + n); }); dl.append(el('dt', {}, 'Linked'), dd); }
   body.append(dl);
   // corrections stay on record, folded away so the finding comes first
   if (i.notes.length){ const d = el('details', {class:'past'}); d.append(el('summary', {}, 'Past corrections')); i.notes.forEach(n => d.append(el('p', {}, `${dayText(n.date)}: ${n.text}`))); body.append(d); }
-  c.append(body);
   const acts = el('div', {class:'acts'});
   if (i.status === 'New') acts.append(el('button', {type:'button', class:'btn', 'data-act':'keep'}, i.updates_no ? 'Keep the change' : 'Keep as a lead'), el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit'), el('button', {type:'button', class:'link', 'data-act':'drop'}, 'Drop'));
   else acts.append(el('button', {type:'button', class:'link', 'data-act':'edit'}, 'Edit or change status'));
-  c.append(acts, el('p', {class:'err', role:'alert', hidden:''}));
-  return c;
+  body.append(acts, el('p', {class:'err', role:'alert', hidden:''}));
+  c.append(body); return c;
 }
 function editForm(i){
   const f = el('form', {class:'ins edit', 'data-no':i.no});
@@ -194,11 +199,15 @@ function editForm(i){
 }
 async function save(card, insight, note){
   const err = card.querySelector('.err'); err.hidden = true; card.querySelectorAll('button').forEach(b => b.disabled = true);
-  try { insights = (await callJson({action:'save_insight', no:+card.dataset.no, insight, note})).insights; renderLog(); renderThread(); }
+  const no = +card.dataset.no, wasNew = insights.find(i => i.no === no)?.status === 'New';
+  try {
+    insights = (await callJson({action:'save_insight', no, insight, note})).insights; renderLog(); renderThread();
+    if (!wasNew){ const d = document.querySelector(`#logView [data-no="${no}"] details`); if (d) d.open = true; }   // stay on the insight just edited
+  }
   catch(e){ err.textContent = e.message; err.hidden = false; card.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
 /* the panel beside the log: search on top, then the key insights, then every topic with its full list */
-const KEY_INSIGHTS = [1, 18, 25, 8, 38];   // chosen by Evan, in the order shown
+const KEY_INSIGHTS = [1, 18, 25];   // chosen by Evan, in the order shown
 const TOPICS = ['Savings', 'Income', 'Debt', 'Family life', 'Businesses and earners', 'Groups'];   // the same list is in the cii-explore function
 const map = {open:'', at:0};
 const topicsOf = xs => [...new Set([...TOPICS, ...xs.map(i => i.theme)])].map(t => [t, xs.filter(i => i.theme === t)]).filter(([, g]) => g.length);
@@ -220,8 +229,8 @@ function search(q){
   return [['In the headline', titles], ['In the details', details]].filter(([, xs]) => xs.length);
 }
 function mapItem(i, bit){
-  const a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}, i.title), mark = i.status === 'New' ? 'To check' : i.status === 'Confirmed' ? 'Confirmed' : i.how_sure === 'Low' ? 'Early sign' : '';
-  if (mark) a.append(' ', el('span', {class:'mark ' + (mark === 'Confirmed' ? 'yes' : mark === 'To check' ? 'new' : '')}, mark));
+  const a = el('button', {type:'button', class:'mitem', 'data-goto':i.no}, i.title), mark = markOf(i);
+  if (mark) a.append(' ', mark);
   if (bit) a.append(el('small', {}, bit));
   if (map.at === i.no) a.setAttribute('aria-current', 'true');
   const li = el('li'); li.append(a); return li;
@@ -257,12 +266,12 @@ function renderLog(){
   renderMap();
   const n = insights.filter(i => i.status === 'New').length; $('newCount').textContent = n ? `(${n} new)` : '';
   const live = insights.filter(i => i.status !== 'Dropped'), gone = insights.filter(i => i.status === 'Dropped'), box = $('log'); box.replaceChildren();
-  const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(insightCard)); };
+  const group = (name, xs) => { if (xs.length) box.append(el('h2', {class:'sec'}, name), ...xs.map(i => insightCard(i))); };
   group('New, to check', live.filter(i => i.status === 'New'));
   topicsOf(live.filter(i => i.status !== 'New')).forEach(g => group(...g));
   if (!live.length) box.append(el('p', {class:'card'}, 'No insights yet. They appear here as you ask questions.'));
   const t = $('dropToggle'); t.hidden = !gone.length; t.setAttribute('aria-expanded', String(showDropped)); t.textContent = showDropped ? 'Hide dropped insights' : `See dropped insights (${gone.length})`;
-  $('dropped').replaceChildren(...(showDropped ? gone.map(insightCard) : []));
+  $('dropped').replaceChildren(...(showDropped ? gone.map(i => insightCard(i)) : []));
 }
 
 /* --------------------------------------------------------- conversation */
@@ -325,7 +334,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act){
     const c = b.closest('.ins'), i = insights.find(x => x.no === +c.dataset.no);
     if (b.dataset.act === 'edit') c.replaceWith(editForm(i));
-    else if (b.dataset.act === 'cancel') c.replaceWith(insightCard(i));
+    else if (b.dataset.act === 'cancel') c.replaceWith(insightCard(i, true));
     else save(c, {status: b.dataset.act === 'drop' ? 'Dropped' : i.updates_no ? 'Revised' : 'Lead'}, '');
   }
 });

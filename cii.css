@@ -200,6 +200,10 @@ button.mhead:hover,.mitem:hover{text-decoration:underline;text-underline-offset:
 .ins{background:var(--surface-1);border-radius:20px;padding:18px 20px;margin:0 0 14px} .card .ins{background:var(--surface-2);margin-top:16px}
 .ins-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .ins h3{font-size:18px;line-height:1.3;margin:10px 0 6px}
+.ins.fold{padding:0;margin-bottom:8px;border-radius:16px} .ins.fold>details>:not(summary){margin-left:20px;margin-right:20px} .ins.fold>details[open]{padding-bottom:16px}
+.ins.fold summary{display:flex;align-items:center;gap:6px 12px;min-height:52px;padding:10px 20px;cursor:pointer;list-style:none;border-radius:16px} .ins.fold summary::-webkit-details-marker{display:none} .ins.fold .past summary{display:list-item;min-height:0;padding:6px 0;list-style:revert}
+.ins.fold>details>summary h3{margin:0;font-size:17px;flex:1} .ins.fold>details>summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 3px 0 4px;border:solid var(--brand);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)} .ins.fold>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.ins.fold>details>summary:hover h3{text-decoration:underline;text-underline-offset:3px}
 .ins dl{margin:0;max-width:72ch} .ins dt{font-weight:700;font-size:14px;margin-top:10px} .ins dd{margin:0;overflow-wrap:anywhere}
 .past{margin-top:14px;font-size:14px;color:var(--text-secondary)} .past summary{cursor:pointer;padding:6px 0} .past p{max-width:72ch;margin:0 0 8px;overflow-wrap:anywhere}
 .tag.new{background:var(--sun);color:var(--on-sun)}
