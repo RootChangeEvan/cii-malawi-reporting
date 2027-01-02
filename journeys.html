@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CII Malawi: family journeys</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06402b">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="cii.css?v=10">
+<link rel="stylesheet" href="pages.css?v=11">
+<link rel="stylesheet" href="timeline.css?v=6">
+<link rel="stylesheet" href="journeys.css?v=1">
+</head>
+<body class="viz-root">
+<div class="band"><div class="in">
+<div class="top"><div class="brand">CII Malawi</div><span class="links"><a href="timeline.html">Timeline</a><a href="explore.html">Explore the Evidence</a></span></div>
+<nav aria-label="Pages" class="pages"><a href="dashboard.html#savings">Savings</a><a href="dashboard.html#income">Income</a><a href="dashboard.html#debt">Debt</a><a href="dashboard.html#life">Family life</a><a href="journeys.html" aria-current="page">Family journeys</a></nav>
+<h1>Follow one family's journey</h1><p class="lede">Each dot is a family. Tap one to follow it month by month.</p>
+</div></div>
+<main class="in">
+<section class="card" id="locked" hidden>
+ <h2>This page is for the CII team</h2>
+ <p class="plain" id="lockedText">It shows single families, so it opens only with the private link you were sent. You only need the link once on each device.</p>
+</section>
+<div id="families" hidden>
+<section class="card">
+ <h2>Choose a family</h2><p class="sub">Coloured by how the family's income changed, from its first three months to <span id="latest"></span>, after inflation.</p>
+ <div class="key"><span><i style="background:var(--bar)"></i>Earning more</span><span><i style="background:var(--pale)"></i>About the same (within 10%)</span><span><i style="background:var(--down)"></i>Earning less</span></div>
+ <div class="groups" id="groups"></div>
+</section>
+<section class="card" id="journey">
+ <div class="jtop"><p class="who1" id="name"></p><div class="step"><button type="button" id="prev">Previous family</button><button type="button" id="next">Next family</button></div></div>
+ <h2 class="head" id="head"></h2>
+ <div class="facts" id="facts"></div>
+ <div class="playrow"><button class="btn" id="play" type="button">Play</button><output id="month" for="slide"></output><input type="range" id="slide" min="0" step="1" aria-label="Month"></div>
+ <div class="stage">
+  <div class="plot">
+   <div class="key"><span><i class="l" style="background:var(--bar)"></i>This family</span><span><i class="l" style="background:var(--c2)"></i><span id="avgname"></span></span><span><i class="num">1</i>Key moment</span></div>
+   <svg id="chart" role="img" aria-label="Income, savings and debt by month. The figures for the chosen month are in the box beside the chart."></svg>
+  </div>
+  <aside class="box" id="box"></aside>
+ </div>
+ <h3 class="mom">Key moments</h3><p class="sub">Tap one to jump to that month.</p>
+ <ol class="story" id="story"></ol>
+ <p class="note" id="note"></p>
+ <details class="tab"><summary>Every month as a table</summary><div class="scroll" id="table"></div></details>
+</section>
+<footer>Please don't share single families' details outside the CII team. Family numbers are made up for this page and are not CII family codes. Money is in <span id="base"></span> prices, adjusted with the national consumer price index. Written answers are from the journals, lightly tidied. Events that happen close together are not proof that one caused the other.</footer>
+</div>
+</main>
+<script src="cii-core.js?v=5"></script>
+<script src="journeys.js?v=1"></script>
+</body>
+</html>
