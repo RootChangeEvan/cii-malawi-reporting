@@ -49,7 +49,7 @@ main.lift{margin-top:-90px}
 .card{margin:0 0 20px}
 .card h2,h2.sec{font-size:22px;font-weight:700;margin:0 0 4px;line-height:1.25}
 h2.sec{margin-top:36px}
-#log>h2.sec:first-child{margin-top:12px} #dropped{margin-top:8px}
+#log>h2.sec:first-child{margin-top:12px} #log{margin-top:-8px}
 .card .sub,p.secsub{color:var(--text-secondary);font-size:15px;margin:0 0 16px;max-width:78ch}
 .intro{font-size:18px;margin:32px 0 20px;max-width:70ch}
 .note{font-size:14px;color:var(--text-secondary);max-width:90ch}
@@ -187,7 +187,7 @@ button.mhead:hover,.mitem:hover{text-decoration:underline;text-underline-offset:
 .mitem{display:block;width:100%;min-height:36px;border:0;border-radius:12px;background:none;color:var(--text-primary);padding:7px 10px;font-size:15px;line-height:1.3;text-align:left;cursor:pointer}
 .mitem[aria-current]{background:var(--wash);font-weight:700} .mitem small{display:block;font-size:13px;font-weight:400;color:var(--text-secondary);margin-top:3px}
 .mark{display:inline-block;font-size:12px;font-weight:600;line-height:1.3;padding:1px 7px;border-radius:99px;background:var(--flat-bg);color:var(--flat);white-space:nowrap} .mark.yes{background:var(--good-bg);color:var(--good)}
-.ins{scroll-margin-top:16px} .ins.found{box-shadow:0 0 0 3px var(--sun)}
+.ins{scroll-margin-top:16px}
 .turn{scroll-margin-top:12px}
 .asked{font-size:20px;line-height:1.3;margin:28px 0 12px;overflow-wrap:anywhere}
 .working{color:var(--text-secondary)}
@@ -200,10 +200,6 @@ button.mhead:hover,.mitem:hover{text-decoration:underline;text-underline-offset:
 .ins{background:var(--surface-1);border-radius:20px;padding:18px 20px;margin:0 0 14px} .card .ins{background:var(--surface-2);margin-top:16px}
 .ins-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .ins h3{font-size:18px;line-height:1.3;margin:10px 0 6px}
-.ins.fold{padding:0;margin-bottom:8px;border-radius:16px} .ins.fold>details>:not(summary){margin-left:20px;margin-right:20px} .ins.fold>details[open]{padding-bottom:16px}
-.ins.fold summary{display:flex;align-items:center;gap:6px 12px;min-height:52px;padding:10px 20px;cursor:pointer;list-style:none;border-radius:16px} .ins.fold summary::-webkit-details-marker{display:none} .ins.fold .past summary{display:list-item;min-height:0;padding:6px 0;list-style:revert}
-.ins.fold>details>summary h3{margin:0;font-size:17px;flex:1} .ins.fold>details>summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 3px 0 4px;border:solid var(--brand);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)} .ins.fold>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
-.ins.fold>details>summary:hover h3{text-decoration:underline;text-underline-offset:3px}
 .ins dl{margin:0;max-width:72ch} .ins dt{font-weight:700;font-size:14px;margin-top:10px} .ins dd{margin:0;overflow-wrap:anywhere}
 .past{margin-top:14px;font-size:14px;color:var(--text-secondary)} .past summary{cursor:pointer;padding:6px 0} .past p{max-width:72ch;margin:0 0 8px;overflow-wrap:anywhere}
 .tag.new{background:var(--sun);color:var(--on-sun)}
