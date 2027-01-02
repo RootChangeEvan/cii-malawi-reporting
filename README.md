@@ -50,6 +50,12 @@ Still to do:
 - Choosing one year of families fits the months, slider, events and scale to them, from the month they joined.
 - It can also draw a line for each family, but only if `data/families.json` is present. That file holds family-level figures. This repository and its site are public, so the file is in `.gitignore` and must never be added.
 
+### Family journeys (`journeys.html`)
+- One dot per family in each group. Tap one to follow its income, savings and debt month by month next to the group average, with key moments and what the family wrote.
+- It shows single families, so it opens only with a private link: the same `explore_access` links as Explore the Evidence, kept on the device. `journeys.html#k=<token>` works too. Turning a link off closes both pages.
+- The journals come from the database function `family_journeys` (`db/010_family_journeys.sql`), which checks the link and returns no codes, names or villages. They must never be saved in this repository. `journeys.js` works out the changes and key moments, with the same income rule as the dots on the Income page.
+- New journals extend the page by themselves. The latest three months are the last ones in which 75% of that round's families reported.
+
 ### Prices and events (update these by hand)
 - `data/prices.json`: Malawi's national consumer price index (NSO, Dec 2021 = 100) and the official kwacha per US dollar rate, by month. Add a month when the NSO publishes it. Each month says whether it is official, worked out from year-on-year inflation, or estimated. Money is shown in the prices of the latest data month that has an index.
 - `data/payments.json`: what each family is paid, by cohort and month (US dollars): the monthly journal payment and the $125 investments. From the "2025-2028 Payments" sheet; group-level only.

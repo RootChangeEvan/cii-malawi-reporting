@@ -209,7 +209,7 @@ function downloadCsv(){
 /* ---------------------------------------------------------------- page */
 function go(){
   const p = pageNow();
-  $('nav').replaceChildren(...PAGES().map(x => { const a = el('a', {href:'#' + x.id}); if (x.id === p.id) a.setAttribute('aria-current', 'page'); a.textContent = x.name; return a; }));
+  $('nav').replaceChildren(...[...PAGES(), {id:'journeys', name:'Family journeys', href:'journeys.html'}].map(x => { const a = el('a', {href:x.href || '#' + x.id}); if (x.id === p.id) a.setAttribute('aria-current', 'page'); a.textContent = x.name; return a; }));
   qa('main > section[id]').forEach(s => { if (s.id !== 'all') s.hidden = s.id !== p.id; });
   $('h').textContent = p.head; $('l').textContent = p.text; $('l').hidden = !p.text; $('basis').textContent = p.basis;
   buildPickers(p); draw();
