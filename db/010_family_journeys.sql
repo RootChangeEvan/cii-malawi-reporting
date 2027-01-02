@@ -1,9 +1,9 @@
 -- Family journeys (journeys.html): one family's journals, month by month.
 -- Single-family records, so they are given only to someone with a private link
 -- (the same explore_access links as Explore the Evidence). Without a working link
--- the answer is null. No family code, name, id or village is returned: "n" is a
--- made-up number within the group. Families are numbered in the order they joined,
--- so new families don't change the numbers people already use.
+-- the answer is null. "n" is the real CII family code, as Evan asked on 2 Jan 2027:
+-- only a few people at Root Change can match a code to a family. No name, id, phone
+-- or village is returned.
 --
 -- Same journals as explore_family_rows (db/009): left out are test groups, journals
 -- typed under the wrong family or typed twice, and November 2023 (a copy of October).
@@ -29,7 +29,7 @@ language sql stable security definer set search_path = public as $$
     select journal_id, string_agg(distinct btrim(goal), '; ') filter (where horizon = 'short') short, string_agg(distinct btrim(goal), '; ') filter (where horizon = 'long') long
     from journal_goals where journal_id in (select id from j) group by 1
   ), fam as (
-    select grp, cohort, family_code, date_trunc('year', min(period_month)) joined,
+    select grp, cohort, family_code,
       jsonb_agg(jsonb_strip_nulls(jsonb_build_object('m', to_char(period_month, 'YYYY-MM'), 'inc', monthly_income,
         'sav', case when saves = false then 0 else savings_amount end, 'debt', case when has_debt = false then 0 else debt_amount end,
         'hh', case when hh then household_size end, 'earn', case when hh then coalesce(m.earn, 0) end,
@@ -41,8 +41,7 @@ language sql stable security definer set search_path = public as $$
     group by grp, cohort, family_code
   )
   select case when exists (select 1 from ok) then coalesce((
-    select jsonb_agg(jsonb_build_object('g', grp, 'c', cohort, 'n', n, 'js', js) order by cohort, grp, n)
-    from (select *, row_number() over (partition by grp order by joined, md5(family_code || '-journey-' || grp)) n from fam) x), '[]') end;
+    select jsonb_agg(jsonb_build_object('g', grp, 'c', cohort, 'n', family_code, 'js', js) order by cohort, grp, family_code) from fam), '[]') end;
 $$;
 revoke all on function public.family_journeys(text) from public, anon, authenticated;
 grant execute on function public.family_journeys(text) to anon, authenticated, service_role;
